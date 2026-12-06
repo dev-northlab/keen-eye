@@ -39,6 +39,7 @@
     "about": "A játékról",
     "aboutText": "A Keen Eye egy különbségkereső játék élő jelenetekkel.",
     "version": "Verzió: {v}",
+    "code": "Kód",
     "privacy": "Adatvédelem",
     "privacyPoints": {
       "noData": "Semmilyen adatot nem gyűjtünk",

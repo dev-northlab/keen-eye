@@ -107,8 +107,8 @@ export const useProgressStore = defineStore('progress', () => {
     if (firstToComplete(id)) lockedLevelId.value = id
   }
 
-  /** A paid level while the full game is not bought. Hidden levels (developer mode only) are free to test. */
-  const needsPurchase = (id: number) => !openAll.value && !isUpcoming(id) && !isFreeLevel(id) && !usePurchaseStore().fullGame
+  /** A paid level while the full game is neither bought nor opened by the access code. Hidden levels (developer mode only) are free to test. */
+  const needsPurchase = (id: number) => !openAll.value && !isUpcoming(id) && !isFreeLevel(id) && !usePurchaseStore().unlocked
 
   /** Playable: reached in order and, for paid levels, bought. */
   const isUnlocked = (id: number) => isReached(id) && !needsPurchase(id)

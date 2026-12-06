@@ -457,6 +457,7 @@
       "onDevice": "Framsteg och inställningar sparas bara på din enhet"
     },
     "version": "Version {v}",
+    "code": "Kod",
     "writeUs": "Skriv till oss"
   },
   "level": {

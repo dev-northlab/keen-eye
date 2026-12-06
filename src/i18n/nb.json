@@ -457,6 +457,7 @@
       "onDevice": "Fremgang og innstillinger lagres bare på enheten din"
     },
     "version": "Versjon {v}",
+    "code": "Kode",
     "writeUs": "Skriv til oss"
   },
   "level": {

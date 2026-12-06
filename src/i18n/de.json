@@ -39,6 +39,7 @@
     "about": "Über das Spiel",
     "aboutText": "Keen Eye ist ein Fehlersuchbild-Spiel mit lebendigen Szenen.",
     "version": "Version {v}",
+    "code": "Code",
     "privacy": "Datenschutz",
     "privacyPoints": {
       "noData": "Wir sammeln keinerlei Daten",

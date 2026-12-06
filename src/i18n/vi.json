@@ -457,6 +457,7 @@
       "onDevice": "Tiến trình và cài đặt chỉ được lưu trên thiết bị của bạn"
     },
     "version": "Phiên bản {v}",
+    "code": "Mã",
     "writeUs": "Viết cho chúng tôi"
   },
   "level": {

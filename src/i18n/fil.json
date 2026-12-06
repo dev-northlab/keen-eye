@@ -457,6 +457,7 @@
       "onDevice": "Sa device mo lang naka-save ang progreso at mga setting"
     },
     "version": "Bersiyon {v}",
+    "code": "Code",
     "writeUs": "Sumulat sa amin"
   },
   "level": {

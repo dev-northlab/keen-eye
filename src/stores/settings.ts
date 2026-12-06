@@ -9,9 +9,14 @@ import { isPictureStyle, type PictureStyle } from '../levels/picture-style.ts'
 import { loadJson, saveJson } from '../services/storage.ts'
 
 const KEY = 'settings'
-// TEMPORARY, for testing staging builds: this code turns on developer mode (the Development tools in Settings).
-// Remove DEVELOPER_CODE, `developer`/`enableDeveloper` and the code row in SettingsPanel before release.
-const DEVELOPER_CODE = '6561'
+/**
+ * Developer mode (the Development tools in Settings, the frame meter, hidden and test levels) exists only in builds for
+ * the developer: `npm run dev` and builds with VITE_DEVELOPER=1 (`npm run android:apk`, the Pages build). There the
+ * access code (`ACCESS_CODE` in `stores/purchase.ts`, typed into the hidden Code row of Settings) also turns it on;
+ * store builds (`npm run android:aab`, Codemagic's iOS build) ignore it and a `developer` flag stored by a testing
+ * build: the code only opens the paid levels there.
+ */
+export const DEVELOPER_BUILD = import.meta.env.DEV || import.meta.env.VITE_DEVELOPER === '1'
 
 export type { GameMode }
 /** In the order of the settings switch. */
@@ -44,10 +49,16 @@ export const useSettingsStore = defineStore('settings', () => {
   const pictureStyle = ref<PictureStyle>('redesign')
   /** "Don't show this again" ticked in the steps about the 2D / 3D picture styles (`PictureStyleIntro`). */
   const hideStyleIntro = ref(false)
-  /** Turned on by the testing code: Settings show the Development tools. */
+  /** Turned on by the access code in a developer build: Settings show the Development tools. */
   const developer = ref(false)
   /** Developer tools checkbox: levels get the "Show places" button (only in developer mode). */
   const devShowPlaces = ref(false)
+  /**
+   * The Code row of Settings, hidden until 5 taps on the version on the About screen (`revealCode`); not saved, so it
+   * hides again on the next launch. `focusCode` asks Settings to focus its field once, as the taps open it.
+   */
+  const codeShown = ref(false)
+  const focusCode = ref(false)
 
   const effectiveLocale = computed(() => locale.value ?? systemLocale())
   const calm = computed(() => mode.value === 'calm')
@@ -76,15 +87,18 @@ export const useSettingsStore = defineStore('settings', () => {
     theme.value = raw.theme === 'light' || raw.theme === 'dark' ? raw.theme : systemTheme()
     pictureStyle.value = isPictureStyle(raw.pictureStyle) ? raw.pictureStyle : 'redesign'
     hideStyleIntro.value = raw.hideStyleIntro === true
-    developer.value = raw.developer === true
+    developer.value = DEVELOPER_BUILD && raw.developer === true
     devShowPlaces.value = raw.devShowPlaces === true
   }
 
-  /** True if the code is right; then developer mode stays on on this device. */
-  function enableDeveloper(code: string): boolean {
-    if (code.trim() !== DEVELOPER_CODE) return false
-    developer.value = true
-    return true
+  /** After the access code, in a developer build only: developer mode stays on on this device. */
+  function enableDeveloper() {
+    if (DEVELOPER_BUILD) developer.value = true
+  }
+
+  function revealCode() {
+    codeShown.value = true
+    focusCode.value = true
   }
 
   watch([locale, mode, musicVolume, soundVolume, vibration, theme, pictureStyle, hideStyleIntro, developer, devShowPlaces], () =>
@@ -102,5 +116,5 @@ export const useSettingsStore = defineStore('settings', () => {
     }),
   )
 
-  return { locale, mode, musicVolume, soundVolume, vibration, theme, pictureStyle, hideStyleIntro, developer, devShowPlaces, showPlaces, calm, effectiveLocale, load, enableDeveloper }
+  return { locale, mode, musicVolume, soundVolume, vibration, theme, pictureStyle, hideStyleIntro, developer, devShowPlaces, showPlaces, codeShown, focusCode, calm, effectiveLocale, load, enableDeveloper, revealCode }
 })

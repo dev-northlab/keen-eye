@@ -347,7 +347,13 @@ Swift Package Manager and is built in the cloud by Codemagic, `codemagic.yaml`).
 - Developer mode also shows a frame meter over every level (`FpsMeter`: frames shown, the scene's redraws per second,
   the longest frame) and has an "Animation benchmark" (`/dev/bench`, `BenchView`, `src/bench/`: level 812 played by SVG
   and by Canvas 2D from bitmaps of its static parts, for comparing phones).
-- Developer tools ("Open all levels", "Complete all levels", "Forget purchase", "Reset progress", "Reset found keys") sit in the `DevToolsDialog`, opened by the "Development" entry in Settings. It shows only in developer mode (`settings.developer`), turned on by the temporary testing code (`DEVELOPER_CODE` in `stores/settings.ts`) typed into the code field of that same "Development" row (before the code the row shows the field, after it the row opens the dialog); "Open all levels" and "Show places in levels" (the levels' red outline of all zones) work only while developer mode is on.
+- Developer tools ("Open all levels", "Complete all levels", "Forget purchase", "Reset progress", "Reset found keys") sit in the `DevToolsDialog`, opened by the "Development" entry in Settings. It shows only in developer mode (`settings.developer`), turned on by the access code (`ACCESS_CODE` in `stores/purchase.ts`) typed into the hidden "Code" row of Settings (shown by 5 taps on the version on the About screen) — only in developer builds (`DEVELOPER_BUILD`: `npm run dev`, `npm run android:apk` and the Pages build set `VITE_DEVELOPER=1`); store builds (`android:aab`, Codemagic's iOS) never turn it on and ignore a stored `developer` flag (once it is on, the "Code" row gives way to the "Development" row that opens the dialog); "Open all levels" and "Show places in levels" (the levels' red outline of all zones) work only while developer mode is on.
+- Store reviewers' access (Play Console → App content → Login credentials: reviewers cannot buy, so the paid levels need
+  a way in): 5 taps on the version on the About screen (each within 2 s) show the "Code" row of Settings for this launch
+  and open Settings with its field focused (`settings.revealCode`); `ACCESS_CODE` in `stores/purchase.ts` sets
+  `purchase.codeUnlocked`, which opens the paid levels in every build (`purchase.unlocked`, read by
+  `progress.needsPurchase`) and, in a store build, nothing else; the store's ownership check never clears it, and the
+  purchase dialog still offers the real purchase. Keep the Login credentials instructions in step with it.
 - `chapter` and `title` are i18n keys (`chapters.<chapter>`, `levelTitles.<title>`); all UI text goes through vue-i18n.
 - Level modules and everything they import must stay free of browser/Vue APIs (the validator runs them in Node),
   and TS imports use explicit `.ts` extensions.

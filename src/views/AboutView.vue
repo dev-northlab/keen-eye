@@ -7,9 +7,29 @@ import ShareLinks from '../components/ShareLinks.vue'
 import SupportCard from '../components/SupportCard.vue'
 import { useShare } from '../composables/useShare.ts'
 import { APP_NAME, getStoreLink } from '../config/links.ts'
+import { useRouter } from 'vue-router'
+import { useSettingsStore } from '../stores/settings.ts'
 
 const { openLink } = useShare()
+const router = useRouter()
+const settings = useSettingsStore()
 const version = __APP_VERSION__
+
+// Hidden access for the store's reviewers (Play Console → Login credentials) and the developer: 5 taps on the
+// version, each within 2 s of the one before, show the Code row of Settings and open it (`settings.revealCode`).
+const VERSION_TAPS = 5
+const TAP_GAP_MS = 2000
+let taps = 0
+let lastTap = 0
+function onVersionTap() {
+  const now = Date.now()
+  taps = now - lastTap <= TAP_GAP_MS ? taps + 1 : 1
+  lastTap = now
+  if (taps < VERSION_TAPS) return
+  taps = 0
+  settings.revealCode()
+  router.push({ name: 'settings' })
+}
 const icon = `${import.meta.env.BASE_URL}favicon.svg`
 </script>
 
@@ -26,7 +46,7 @@ const icon = `${import.meta.env.BASE_URL}favicon.svg`
         </span>
         <h1>{{ APP_NAME }}</h1>
         <p>{{ $t('info.aboutText') }}</p>
-        <p class="muted">{{ $t('info.version', { v: version }) }}</p>
+        <p class="muted" @click="onVersionTap">{{ $t('info.version', { v: version }) }}</p>
       </section>
 
       <FeaturesCard />

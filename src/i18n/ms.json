@@ -457,6 +457,7 @@
       "onDevice": "Kemajuan dan tetapan hanya disimpan pada peranti anda"
     },
     "version": "Versi {v}",
+    "code": "Kod",
     "writeUs": "Tulis kepada kami"
   },
   "level": {

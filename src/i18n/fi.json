@@ -457,6 +457,7 @@
       "onDevice": "Edistyminen ja asetukset tallennetaan vain laitteellesi"
     },
     "version": "Versio {v}",
+    "code": "Koodi",
     "writeUs": "Kirjoita meille"
   },
   "level": {

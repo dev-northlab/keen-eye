@@ -39,6 +39,7 @@
     "about": "About",
     "aboutText": "Keen Eye is a spot-the-difference game with living scenes.",
     "version": "Version {v}",
+    "code": "Code",
     "privacy": "Privacy policy",
     "privacyPoints": {
       "noData": "We collect no data at all",
