@@ -21,6 +21,16 @@ screenshots), `ios-iphone-6.9/` (iPhone 6.9" display), `ios-ipad-13/` (iPad 13" 
 `npm run play-preview` then writes `store-screenshots/play-preview.html`: how the texts and pictures of every language
 would look in the Play app (the game's page and the lists it shows up in).
 
+## Sending to Google Play
+
+`npm run play-listing` (`scripts/play-listing.ts`) sends the texts and pictures of every language to Play through the
+Google Play Developer API in one edit; it prints what would change and sends nothing until run with `--commit`
+(`--tablet` adds the iPad screenshots as 10-inch tablet screenshots; folder names limit it to those languages).
+Pictures already in Play are not sent again. It signs in with a service account key kept outside the project,
+`~/.keystores/keen-eye-play-api.json` (or `PLAY_SERVICE_ACCOUNT`): Google Cloud Console → enable "Google Play Android
+Developer API" → a service account → a JSON key; then Play Console → Users and permissions → invite the account's
+email with "Manage store presence" for Keen Eye. The Play languages per folder are `PLAY_LANGUAGES` in the script.
+
 ## Language codes
 
 | Folder | Google Play | App Store Connect |
