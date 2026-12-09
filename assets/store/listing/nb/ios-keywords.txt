@@ -1,1 +1,1 @@
-forskjeller,søk,feil,skjulte,gjenstander,hukommelse,detektiv,oppmerksomhet,puslespill,offline
+forskjeller,søk,feil,skjulte,gjenstander,hukommelse,detektiv,oppmerksomhet,puslespill,offline,hjerne

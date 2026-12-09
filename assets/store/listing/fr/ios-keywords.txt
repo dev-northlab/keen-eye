@@ -1,1 +1,1 @@
-trouve,erreurs,objets,cachés,observation,mémoire,détective,casse-tête,attention,hors,ligne,zen
+7,erreurs,cherche,trouve,objets,cachés,observation,mémoire,détective,casse-tête,attention,hors,ligne

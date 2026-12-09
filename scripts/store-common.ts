@@ -25,9 +25,10 @@ export function seededProgress() {
     for (let id = from; id <= to; id++) levels[id] = { stars: id % 5 === 0 ? 2 : 3, bestTimeSec: 45 + (id % 30) }
   }
   done(1, 74)
-  done(201, 205)
+  done(201, 211)
   done(301, 304)
   done(401, 409)
+  done(531, 535)
   done(501, 503)
   return {
     levels,

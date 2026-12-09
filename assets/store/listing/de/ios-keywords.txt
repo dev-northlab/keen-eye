@@ -1,1 +1,1 @@
-fehler,suchen,suchbild,versteckte,objekte,rätsel,gedächtnis,detektiv,konzentration,offline,ruhe
+fehler,suchbild,wimmelbild,versteckte,objekte,rätsel,gedächtnis,detektiv,konzentration,offline,ruhe

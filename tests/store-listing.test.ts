@@ -87,4 +87,10 @@ describe('store listing', () => {
       assert.ok(read(locale, 'short-description.txt').includes(levels), locale)
     }
   })
+
+  test('every description names the genre in English too, for players who search in English', () => {
+    for (const locale of locales) {
+      assert.match(read(locale, 'description.txt'), /spot the difference/i, locale)
+    }
+  })
 })
