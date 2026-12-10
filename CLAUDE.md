@@ -52,6 +52,7 @@ Swift Package Manager and is built in the cloud by Codemagic, `codemagic.yaml`).
 - `npm run play-listing [-- --commit] [--tablet] [<folder> ...]` — `scripts/play-listing.ts`: sends the listing texts
   and the store screenshots + feature graphic of every language to Google Play in one Developer API edit (no
   dependencies); without `--commit` it only prints what would change; skips pictures Play already has (SHA-256);
+  every language gets the default language's promo video link (a new video: set it there in Play Console, then run it);
   signs in with a service account key outside the project, `~/.keystores/keen-eye-play-api.json` (setup in
   `assets/store/listing/README.md`)
 - `npm run ios:sync` — web build + `cap sync ios`. iOS is built and sent to TestFlight by the Codemagic workflow

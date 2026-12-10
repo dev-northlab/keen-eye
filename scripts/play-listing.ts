@@ -3,7 +3,8 @@
 // `npm run store-screenshots` (phone screenshots, feature graphic; with --tablet also the iPad ones as 10-inch tablet
 // screenshots) to every Play language of PLAY_LANGUAGES, in one edit of the Google Play Developer API. Without
 // --commit it only prints what would change and throws the edit away. Pictures already in Play (same SHA-256, same
-// order) are not sent again; a language without a promo video gets the default language's. Signs in with a service
+// order) are not sent again; every language shows the default language's promo video (there is one, in English), so
+// a new link set there in Play Console reaches them all with the next run. Signs in with a service
 // account key (JSON) kept outside the project: PLAY_SERVICE_ACCOUNT, else ~/.keystores/keen-eye-play-api.json; the
 // account needs "Manage store presence" for the app in Play Console → Users and permissions. No dependencies.
 import { createHash, createSign } from 'node:crypto'
@@ -123,7 +124,7 @@ async function sendLanguage(folder: string, language: string, pictures: [type: s
     title: read(folder, 'title.txt'),
     shortDescription: read(folder, 'short-description.txt'),
     fullDescription: read(folder, 'description.txt'),
-    video: was?.video || defaultVideo,
+    video: defaultVideo,
   }
   const notes: string[] = []
   const fields = (['title', 'shortDescription', 'fullDescription', 'video'] as const).filter((f) => (was?.[f] ?? '') !== listing[f])
