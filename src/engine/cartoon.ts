@@ -1,6 +1,7 @@
 // A cartoon with a camera (docs/cartoon-mode.md, the camera approach): both pictures show the same part of a world
 // larger than the screen, chosen by the story's camera keys — pans, push-ins and cuts with a short dip to black.
 // The board of a `Level.cartoon`; the game rules stay `GameScene`'s.
+import { EffectLayer } from './effects.ts'
 import { DOUBLE_TAP_MS, Gestures } from './gestures.ts'
 import { ease, loopTime, sampleKeys } from './keyframes.ts'
 import {
@@ -246,6 +247,8 @@ export class CartoonBoard {
   private readonly pictures: Picture[]
   private readonly overlays: Overlay[]
   private readonly gestures: Gestures
+  /** The effects of taps, over the pictures. */
+  private readonly effects: EffectLayer
   private readonly zoom: CameraZoom
   private readonly onSecret?: (tap: Tap) => void
   /** A miss waits DOUBLE_TAP_MS: if it turns out to be the first tap of a double tap, it is dropped. */
@@ -253,8 +256,6 @@ export class CartoonBoard {
   private secretLeft: boolean
   private time = 0
   private hinted = -1
-  /** World units per frame unit now: miss marks keep their size on screen. */
-  private scale = 1
   private readonly rate = new PoseRate()
   /** When the story and camera were last posed (`performance.now()`). */
   private posedAt = -Infinity
@@ -285,6 +286,7 @@ export class CartoonBoard {
     this.resize.observe(svgs[0])
     container.dir = 'ltr'
     for (const svg of svgs) container.append(svg)
+    this.effects = new EffectLayer(container)
   }
 
   /** The story always moves. */
@@ -315,7 +317,6 @@ export class CartoonBoard {
     if (due) this.posedAt = now
     // A zoomed-in view holds its shot: the camera's cuts do not dip it.
     const dip = this.zoom.following ? cutDip(this.film, t) : 0
-    this.scale = this.film.frame.w / cam.w
     const box = `${cam.x} ${cam.y} ${cam.w} ${cam.h}`
     this.pictures.forEach((p, i) => {
       if (due) animatePicture(p, this.level.differences, t, 0)
@@ -332,14 +333,14 @@ export class CartoonBoard {
   }
 
   markFound(index: number, color?: string): boolean {
-    for (const p of this.pictures) addFoundMark(p, index, this.zone(p, index), color)
+    for (const p of this.pictures) addFoundMark(p, index, this.zone(p, index), this.effects, color)
     if (index !== this.hinted) return false
     this.clearHint()
     return true
   }
 
   markMiss({ picture, x, y }: Omit<Tap, 'time'>): void {
-    addMissMark(this.pictures[picture], x, y, this.scale)
+    addMissMark(this.pictures[picture], x, y, this.effects)
   }
 
   showHint(index: number): void {
@@ -379,6 +380,7 @@ export class CartoonBoard {
     this.resize.disconnect()
     this.gestures.destroy()
     for (const p of this.pictures) p.svg.remove()
+    this.effects.destroy()
   }
 
   private zone(p: Picture, index: number) {

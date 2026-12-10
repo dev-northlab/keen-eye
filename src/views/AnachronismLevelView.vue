@@ -17,6 +17,7 @@ import PictureStyleSwitch from '../components/PictureStyleSwitch.vue'
 import ResultDialog from '../components/ResultDialog.vue'
 import SettingsOverlay from '../components/SettingsOverlay.vue'
 import ToolButton from '../components/ToolButton.vue'
+import { useResultReveal } from '../composables/useResultReveal.ts'
 import { localized } from '../engine/anachronism.ts'
 import { AnachronismScene } from '../engine/anachronism-scene.ts'
 import { MODE_RULES, type GameMode } from '../engine/rules.ts'
@@ -68,6 +69,8 @@ const animationFrozen = ref(false)
 /** Item whose fact card is shown, with a counter so that every find restarts the card. */
 const fact = ref<{ index: number; n: number } | null>(null)
 const result = ref<LevelResult | null>(null)
+/** The result dialog is shown: a moment after the level is complete (`useResultReveal`). */
+const { open: resultOpen, reveal: revealResult, reset: resetResult } = useResultReveal()
 let scene: AnachronismScene | undefined
 /** Source of the level's drawn SVG picture, loaded once when the screen opens. */
 let source = ''
@@ -93,6 +96,7 @@ function start() {
   animationFrozen.value = false
   fact.value = null
   result.value = null
+  resetResult()
   modeSetting = settings.mode
   mode.value = settings.mode
   era.value = styledEra(level, settings.pictureStyle)
@@ -122,6 +126,7 @@ function start() {
         // The result dialog lists every fact.
         fact.value = null
         result.value = r
+        revealResult()
         playMusic('complete')
         progress.recordTimeTravel(level.id, calm.value ? null : r)
       },
@@ -290,7 +295,7 @@ onBeforeUnmount(() => {
       @exit="router.push({ name: 'home' })"
     />
     <ResultDialog
-      v-if="result"
+      v-if="result && resultOpen"
       :result="result"
       :mode="mode"
       :time="time"

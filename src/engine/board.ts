@@ -1,3 +1,4 @@
+import { EffectLayer } from './effects.ts'
 import { DOUBLE_TAP_MS, Gestures } from './gestures.ts'
 import {
   addFoundMark,
@@ -79,6 +80,8 @@ export class Board {
   private readonly pictures: Picture[]
   private readonly viewport: Viewport
   private readonly gestures: Gestures
+  /** The effects of taps, over the pictures. */
+  private readonly effects: EffectLayer
   private readonly onSecret?: (tap: Tap) => void
   private readonly onAnimate?: () => void
   /** The hidden key is still on the pictures. */
@@ -125,6 +128,7 @@ export class Board {
     // A stays left of (or above) B in right-to-left languages too.
     container.dir = 'ltr'
     for (const svg of svgs) container.append(svg)
+    this.effects = new EffectLayer(container)
   }
 
   /** Shows picture B another way (the player turns it back to normal and again); marks turn along. */
@@ -167,14 +171,14 @@ export class Board {
 
   /** Circles a found difference on both pictures; also ends its hint. Returns true if it did. */
   markFound(index: number, color?: string): boolean {
-    for (const p of this.pictures) addFoundMark(p, index, this.zone(p, index), color)
+    for (const p of this.pictures) addFoundMark(p, index, this.zone(p, index), this.effects, color)
     if (index !== this.hinted) return false
     this.clearHint()
     return true
   }
 
   markMiss({ picture, x, y }: Omit<Tap, 'time'>): void {
-    addMissMark(this.pictures[picture], x, y, this.viewport.scale)
+    addMissMark(this.pictures[picture], x, y, this.effects)
   }
 
   /** Dashed circle larger than the zone, shifted so that the zone is somewhere inside it; shown until found. */
@@ -220,6 +224,7 @@ export class Board {
     this.gestures.destroy()
     if (this.pendingMiss) clearTimeout(this.pendingMiss.timer)
     for (const p of this.pictures) p.svg.remove()
+    this.effects.destroy()
   }
 
   /** Zone of a picture at the current pose: a moving object may be elsewhere on the other picture. */

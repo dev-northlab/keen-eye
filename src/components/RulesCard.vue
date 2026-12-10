@@ -92,15 +92,15 @@ const base = import.meta.env.BASE_URL
   }
 }
 
+/* By `transform`, not `rotate`, which the pop-in animates: two animations of one property would keep the endless
+   bob off the compositor, repainting every frame. */
 @keyframes bob {
   0%,
   100% {
-    translate: 0 0;
-    rotate: 0deg;
+    transform: none;
   }
   50% {
-    translate: 0 -3px;
-    rotate: 4deg;
+    transform: translateY(-3px) rotate(4deg);
   }
 }
 </style>

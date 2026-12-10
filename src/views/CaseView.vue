@@ -805,10 +805,21 @@ h2 {
   font-weight: 600;
 }
 
-/* Every scene done: a bright banner breathing to call for the accusation. */
+/* Every scene done: a bright banner breathing to call for the accusation. The halo is its own layer that only
+   fades, off the main thread: an animated box-shadow repainted it every frame. */
 .status.ready {
+  position: relative;
   background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #0b4f8a));
   color: #fff;
+}
+
+.status.ready::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 30%, transparent);
+  pointer-events: none;
   animation: breathe 2.2s ease-in-out infinite;
 }
 
@@ -862,10 +873,10 @@ h2 {
 @keyframes breathe {
   0%,
   100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+    opacity: 0;
   }
   50% {
-    box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent);
+    opacity: 1;
   }
 }
 

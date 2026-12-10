@@ -118,9 +118,12 @@ const HAND = `(() => {
   // it (600 ms) is over. No zoom: the pictures stay whole.
   new MutationObserver((records) => {
     for (const record of records) for (const node of record.addedNodes)
-      if (node.nodeName === 'circle' && node.getAttribute('fill') === 'none' && node.getAttribute('stroke-width') === '4')
+      if (node.nodeName === 'circle' && node.getAttribute('fill') === 'none' && node.getAttribute('stroke-width') === '4') {
+        node.style.transformBox = 'fill-box'
+        node.style.transformOrigin = 'center'
         node.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }],
           { duration: 300, delay: 600, easing: 'ease-in-out' })
+      }
   }).observe(document, { childList: true, subtree: true })
   // A ring where the touch lands.
   addEventListener('pointerdown', (e) => {

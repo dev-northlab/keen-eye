@@ -25,6 +25,7 @@ import TransformChip from '../components/TransformChip.vue'
 import TransformNotice from '../components/TransformNotice.vue'
 import TravelFact from '../components/TravelFact.vue'
 import TreasureChest from '../components/TreasureChest.vue'
+import { useResultReveal } from '../composables/useResultReveal.ts'
 import { MODE_RULES, type GameMode } from '../engine/rules.ts'
 import { GameScene } from '../engine/scene.ts'
 import type { LevelResult } from '../engine/types.ts'
@@ -103,6 +104,8 @@ let transformWarned = false
 const secretShown = ref(false)
 let secretTimer = 0
 const result = ref<LevelResult | null>(null)
+/** The result dialog is shown: a moment after the level is complete (`useResultReveal`). */
+const { open: resultOpen, reveal: revealResult, reset: resetResult } = useResultReveal()
 let scene: GameScene | undefined
 const total = level.differences.length
 
@@ -152,6 +155,7 @@ function start() {
   clearTimeout(secretTimer)
   secretShown.value = false
   result.value = null
+  resetResult()
   modeSetting = settings.mode
   mode.value = uncounted ? 'calm' : settings.mode
   playMusic(uncounted ? 'tinyBoy' : calm.value ? 'calm' : 'level')
@@ -180,8 +184,9 @@ function start() {
       onComplete: (r) => {
         newStamp.value = !!level.travel && !progress.isCompleted(level.id)
         result.value = r
-        // While the result dialog is read, the next level's pictures get ready.
-        if (nextLevel) preloadPictures(styledLevel(nextLevel, settings.pictureStyle))
+        // While the result dialog is read, the next level's pictures get ready: once it has come in, as decoding
+        // them competes with its animations for a phone's cores.
+        revealResult(nextLevel && (() => preloadPictures(styledLevel(nextLevel, settings.pictureStyle))))
         playMusic('complete')
         if (calm.value) progress.recordCalmCompletion(level.id)
         else progress.recordResult(level.id, r)
@@ -394,7 +399,7 @@ onBeforeUnmount(() => {
     />
     <TransformNotice v-else-if="transformNotice && transformB" :transform="transformB" @close="closeTransformNotice" />
     <ResultDialog
-      v-if="result"
+      v-if="result && resultOpen"
       :result="result"
       :mode="mode"
       :portrait="uncounted ? `${baseUrl}banners/tiny-boy-smile.avif` : undefined"

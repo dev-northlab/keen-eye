@@ -55,9 +55,11 @@ defineProps<{ label?: string }>()
   font-weight: 600;
 }
 
+/* The pop-in scales by `scale`, the pulse by `transform`: two animations of one property, overlapping for a frame,
+   would keep the endless pulse off the compositor, repainting every frame. */
 @keyframes pop-in {
   from {
-    transform: scale(0.4);
+    scale: 0.4;
     opacity: 0;
   }
 }

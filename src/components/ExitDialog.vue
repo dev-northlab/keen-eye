@@ -39,7 +39,7 @@ useBackButton(() => emit('close'))
 
 <style scoped>
 /* The shade fades in and the card springs up. */
-.exit-dialog {
+.exit-dialog::before {
   animation: shade 0.2s ease-out both;
 }
 
@@ -182,7 +182,7 @@ p {
 
 @keyframes shade {
   from {
-    background: rgb(0 0 0 / 0);
+    opacity: 0;
   }
 }
 

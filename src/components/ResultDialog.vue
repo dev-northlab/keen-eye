@@ -125,7 +125,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 <style scoped>
 /* The dialog comes in: the shade fades, the card pops up with a little bounce, then its parts rise one by one
    (`.rise` with its delay `--d`). */
-.result.overlay {
+.result.overlay::before {
   animation: shade 0.25s ease both;
 }
 
@@ -152,7 +152,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 
 @keyframes shade {
   from {
-    background: rgb(0 0 0 / 0);
+    opacity: 0;
   }
 }
 

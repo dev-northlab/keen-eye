@@ -1,5 +1,6 @@
 import { AnachronismRound } from './anachronism.ts'
 import { randomUnfound } from './board.ts'
+import { EffectLayer } from './effects.ts'
 import { DOUBLE_TAP_MS, Gestures } from './gestures.ts'
 import { clientToPercent, shapeCircle } from './hit-test.ts'
 import { FrameLoop } from './loop.ts'
@@ -58,6 +59,8 @@ export class AnachronismScene {
   private readonly zones: { x: number; y: number; r: number }[]
   private readonly viewport: Viewport
   private readonly gestures: Gestures
+  /** The effects of taps, over the picture. */
+  private readonly effects: EffectLayer
   private readonly loop: FrameLoop
   private readonly guard = new MissGuard()
   private mistakes = 0
@@ -99,6 +102,7 @@ export class AnachronismScene {
       onDoubleTap: (_, x, y) => this.doubleTap(x, y),
     })
     container.append(svg)
+    this.effects = new EffectLayer(container)
     this.loop = new FrameLoop(this.frame)
   }
 
@@ -154,6 +158,7 @@ export class AnachronismScene {
     if (this.pendingMiss) clearTimeout(this.pendingMiss.timer)
     this.gestures.destroy()
     this.picture.svg.remove()
+    this.effects.destroy()
   }
 
   /** Returns how long the loop may sleep: a 3D picture (or "stop motion") moves nothing but the timer, once a second. */
@@ -193,7 +198,7 @@ export class AnachronismScene {
     if (outcome.kind === 'repeat') return
     const { index } = outcome
     this.guard.hit()
-    addFoundMark(this.picture, index, this.zones[index])
+    addFoundMark(this.picture, index, this.zones[index], this.effects)
     if (index === this.hinted) {
       removeHintMarks(this.picture)
       this.hinted = -1
@@ -221,7 +226,7 @@ export class AnachronismScene {
     this.pendingMiss = null
     if (this.done || this.loop.paused) return
     this.mistakes++
-    addMissMark(this.picture, (miss.x * this.level.width) / 100, (miss.y * this.level.height) / 100, this.viewport.scale)
+    addMissMark(this.picture, (miss.x * this.level.width) / 100, (miss.y * this.level.height) / 100, this.effects)
     this.handlers.onMiss?.(this.mistakes)
     if (this.missLock && this.guard.miss(performance.now())) {
       this.handlers.onLock?.(true)
