@@ -35,12 +35,14 @@ Swift Package Manager and is built in the cloud by Codemagic, `codemagic.yaml`).
   shot of `SHOTS`) at the store sizes — Play phone 1080×1920, iPhone 6.9" 1290×2796, iPad 13" 2048×2732 — plus the
   Play feature graphic 1024×500, into `store-screenshots/` (gitignored); all languages take about half an hour
 - `npm run store-video [-- <locale> ...]` — build + `scripts/store-video.ts` (default `en`): the promo video for the
-  Google Play listing (a YouTube link), `store-screenshots/video/keen-eye-<locale>.mp4`, 1920×1080, 30 fps, ~37 s,
-  opening on play. Each scene of `SCENES` plays the build in Chrome on a phone-sized screen (360×780) with the same
+  Google Play listing (a YouTube link), `store-screenshots/video/keen-eye-<locale>.mp4`, 1920×1080, 30 fps, ~65 s,
+  opening on play, then the pictures (drawn → 3D) and each of the 9 ways to play in its own scene, captioned with its
+  name and what it is from the mode list of the store description (the first "•" list of `description.txt`, in the
+  order of `MODE`; 9 dots mark which one). Each scene of `SCENES` plays the build in Chrome on a phone-sized screen (360×780) with the same
   seeded player (`scripts/store-common.ts`, shared with `store-screenshots`) and is recorded through Chrome's screencast
   while a drawn hand taps (real touches, as the finger presses) and swipes; a find pulses its circle (video only, not
   the game; no zoom), and farm level 4 turns from drawn to 3D pictures that a shine sweeps across. It is shown in a
-  phone as tall as the frame beside its caption from `screenshots.txt`; the closing card adds "N levels free"
+  phone as tall as the frame beside its caption (`screenshots.txt`, or the mode's lines); the closing card adds "N levels free"
   (`FREE_LEVELS`; English only); the scenes are crossfaded over `assets/music/main_menu.m4a` by ffmpeg. The hand rules
   it out as an App Store preview (Apple forbids hands on the device)
 - `npm run play-preview` — `scripts/play-preview.ts`: `store-screenshots/play-preview.html`, a rough imitation of the
