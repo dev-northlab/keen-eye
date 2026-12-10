@@ -19,12 +19,12 @@ const APP = `/androidpublisher/v3/applications/${PACKAGE}`
 
 /** Play languages each listing folder is sent to (assets/store/listing/README.md, "Language codes"). */
 const PLAY_LANGUAGES: Record<string, string[]> = {
-  ar: ['ar'], bg: ['bg'], cs: ['cs-CZ'], da: ['da-DK'], de: ['de-DE'], el: ['el-GR'],
+  ar: ['ar'], bg: ['bg'], bn: ['bn-BD'], cs: ['cs-CZ'], da: ['da-DK'], de: ['de-DE'], el: ['el-GR'],
   en: ['en-US', 'en-GB', 'en-AU', 'en-CA', 'en-IN'], es: ['es-ES', 'es-419', 'es-US'], fi: ['fi-FI'], fil: ['fil'],
-  fr: ['fr-FR', 'fr-CA'], hi: ['hi-IN'], hu: ['hu-HU'], hy: ['hy-AM'], id: ['id'], it: ['it-IT'], ja: ['ja-JP'],
-  ko: ['ko-KR'], ms: ['ms', 'ms-MY'], nb: ['no-NO'], nl: ['nl-NL'], pl: ['pl-PL'], pt: ['pt-BR', 'pt-PT'], ro: ['ro'],
-  ru: ['ru-RU'], sv: ['sv-SE'], th: ['th'], tr: ['tr-TR'], uk: ['uk'], vi: ['vi'], zh: ['zh-CN'],
-  'zh-Hant': ['zh-TW', 'zh-HK'],
+  fr: ['fr-FR', 'fr-CA'], he: ['iw-IL'], hi: ['hi-IN'], hr: ['hr'], hu: ['hu-HU'], hy: ['hy-AM'], id: ['id'],
+  it: ['it-IT'], ja: ['ja-JP'], ka: ['ka-GE'], kk: ['kk'], ko: ['ko-KR'], lt: ['lt'], ms: ['ms', 'ms-MY'], nb: ['no-NO'],
+  nl: ['nl-NL'], pl: ['pl-PL'], pt: ['pt-BR', 'pt-PT'], ro: ['ro'], ru: ['ru-RU'], sk: ['sk'], sl: ['sl'], sv: ['sv-SE'], th: ['th'],
+  tr: ['tr-TR'], uk: ['uk'], ur: ['ur'], vi: ['vi'], zh: ['zh-CN'], 'zh-Hant': ['zh-TW', 'zh-HK'],
 }
 
 const args = process.argv.slice(2)
@@ -41,7 +41,7 @@ if (unknown.length) throw new Error(`No listing folder ${unknown.join(', ')}`)
 
 const base64url = (data: string | Buffer) => Buffer.from(data).toString('base64url')
 
-async function accessToken(): Promise<string> {
+async function signIn(): Promise<{ value: string; expires: number }> {
   if (!existsSync(KEY_FILE)) throw new Error(`No service account key at ${KEY_FILE} (or set PLAY_SERVICE_ACCOUNT)`)
   const key = JSON.parse(readFileSync(KEY_FILE, 'utf8')) as { client_email: string; private_key: string; token_uri?: string }
   const audience = key.token_uri ?? 'https://oauth2.googleapis.com/token'
@@ -56,10 +56,16 @@ async function accessToken(): Promise<string> {
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${base64url(signature)}` }),
   })
   if (!response.ok) throw new Error(`Sign-in failed: ${response.status} ${await response.text()}`)
-  return ((await response.json()) as { access_token: string }).access_token
+  const { access_token, expires_in } = (await response.json()) as { access_token: string; expires_in: number }
+  return { value: access_token, expires: Date.now() + expires_in * 1000 }
 }
 
-const token = await accessToken()
+// A token lasts an hour and a full upload can take longer: sign in again 5 minutes before it runs out.
+let token = signIn()
+async function accessToken(): Promise<string> {
+  if ((await token).expires - Date.now() < 5 * 60_000) token = signIn()
+  return (await token).value
+}
 
 /** One API call; `null` for 404 when `missingOk` (a language Play doesn't have yet). */
 async function api<T>(method: string, path: string, options: { body?: unknown; png?: Buffer; missingOk?: boolean } = {}): Promise<T | null> {
@@ -67,7 +73,7 @@ async function api<T>(method: string, path: string, options: { body?: unknown; p
   const response = await fetch(`${HOST}${upload ? '/upload' : ''}${APP}${path}${upload ? '?uploadType=media' : ''}`, {
     method,
     headers: {
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${await accessToken()}`,
       ...(upload ? { 'Content-Type': 'image/png' } : options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
     },
     body: upload ? new Uint8Array(options.png!) : options.body !== undefined ? JSON.stringify(options.body) : undefined,
@@ -93,6 +99,9 @@ const read = (folder: string, file: string) => readFileSync(`${LISTING}/${folder
 const pngs = (dir: string) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.png')).sort().map((f) => `${dir}/${f}`) : [])
 const sha256 = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex')
 
+// Languages go up a few at a time (the pictures are ~400 MB in all); a language's pictures stay in order.
+const UPLOADS_AT_ONCE = 4
+const queue: (() => Promise<void>)[] = []
 let changes = 0
 for (const folder of chosen.length ? chosen : folders) {
   const pictures: [type: string, files: string[]][] = [
@@ -101,36 +110,40 @@ for (const folder of chosen.length ? chosen : folders) {
     ...(tablet ? ([['tenInchScreenshots', pngs(`${PICTURES}/ios-ipad-13/${folder}`)]] as [string, string[]][]) : []),
   ]
   for (const [type, files] of pictures) if (!files.length) throw new Error(`${folder}: no ${type} pictures (npm run store-screenshots)`)
+  for (const language of PLAY_LANGUAGES[folder]) queue.push(() => sendLanguage(folder, language, pictures))
+}
+await Promise.all(Array.from({ length: UPLOADS_AT_ONCE }, async () => {
+  for (let next = queue.shift(); next; next = queue.shift()) await next()
+}))
 
-  for (const language of PLAY_LANGUAGES[folder]) {
-    const was = current.get(language)
-    const listing: Listing = {
-      language,
-      title: read(folder, 'title.txt'),
-      shortDescription: read(folder, 'short-description.txt'),
-      fullDescription: read(folder, 'description.txt'),
-      video: was?.video || defaultVideo,
+async function sendLanguage(folder: string, language: string, pictures: [type: string, files: string[]][]) {
+  const was = current.get(language)
+  const listing: Listing = {
+    language,
+    title: read(folder, 'title.txt'),
+    shortDescription: read(folder, 'short-description.txt'),
+    fullDescription: read(folder, 'description.txt'),
+    video: was?.video || defaultVideo,
+  }
+  const notes: string[] = []
+  const fields = (['title', 'shortDescription', 'fullDescription', 'video'] as const).filter((f) => (was?.[f] ?? '') !== listing[f])
+  if (fields.length) {
+    notes.push(was ? `text: ${fields.join(', ')}` : 'new language')
+    if (commit) await api('PUT', at(`/listings/${language}`), { body: listing })
+  }
+  for (const [type, files] of pictures) {
+    const remote = was ? ((await api<{ images?: Image[] }>('GET', at(`/listings/${language}/${type}`), { missingOk: true }))?.images ?? []) : []
+    const local = files.map(sha256)
+    if (remote.length === local.length && remote.every((image, i) => image.sha256 === local[i])) continue
+    notes.push(`${type}: ${remote.length} → ${local.length}`)
+    if (commit) {
+      await api('DELETE', at(`/listings/${language}/${type}`))
+      for (const file of files) await api('POST', at(`/listings/${language}/${type}`), { png: readFileSync(file) })
     }
-    const notes: string[] = []
-    const fields = (['title', 'shortDescription', 'fullDescription', 'video'] as const).filter((f) => (was?.[f] ?? '') !== listing[f])
-    if (fields.length) {
-      notes.push(was ? `text: ${fields.join(', ')}` : 'new language')
-      if (commit) await api('PUT', at(`/listings/${language}`), { body: listing })
-    }
-    for (const [type, files] of pictures) {
-      const remote = was ? ((await api<{ images?: Image[] }>('GET', at(`/listings/${language}/${type}`), { missingOk: true }))?.images ?? []) : []
-      const local = files.map(sha256)
-      if (remote.length === local.length && remote.every((image, i) => image.sha256 === local[i])) continue
-      notes.push(`${type}: ${remote.length} → ${local.length}`)
-      if (commit) {
-        await api('DELETE', at(`/listings/${language}/${type}`))
-        for (const file of files) await api('POST', at(`/listings/${language}/${type}`), { png: readFileSync(file) })
-      }
-    }
-    if (notes.length) {
-      changes++
-      console.log(`${language.padEnd(7)} ${notes.join('; ')}`)
-    }
+  }
+  if (notes.length) {
+    changes++
+    console.log(`${language.padEnd(7)} ${notes.join('; ')}`)
   }
 }
 

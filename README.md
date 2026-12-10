@@ -7,7 +7,7 @@
 **A cozy spot-the-difference game for Android and iOS.**
 Two hand-drawn cartoon scenes, a few sneaky changes — find them all.
 
-Fully offline · no ads · no analytics · 32 languages
+Fully offline · no ads · no analytics · 41 languages
 
 [**Play in the browser**](https://dev-northlab.github.io/keen-eye/) · [Google Play](https://play.google.com/store/apps/details?id=com.northlab.keeneye)
 
@@ -50,9 +50,10 @@ pictures**: one tap on the 2D / 3D switch (home screen or level toolbar) turns t
 - **Hints** given afresh on every attempt: three in calm mode, one in normal mode.
 - **Light and dark themes**, music, sound effects and vibration.
 - Calm, slow animation of the level pictures and SVG-only interface icons.
-- **32 languages**: English, Русский, Հայերեն, Deutsch, Français, Español, Italiano, Português, Nederlands, Polski,
-  Čeština, Română, Български, Українська, Ελληνικά, Magyar, Svenska, Dansk, Norsk, Suomi, Türkçe, العربية, हिन्दी,
-  Bahasa Indonesia, Bahasa Melayu, Filipino, Tiếng Việt, ไทย, 简体中文, 繁體中文, 日本語, 한국어.
+- **41 languages**: English, Русский, Հայերեն, Deutsch, Français, Español, Italiano, Português, Nederlands, Polski,
+  Čeština, Slovenčina, Hrvatski, Slovenščina, Română, Български, Українська, Ελληνικά, Magyar, Svenska, Dansk, Norsk,
+  Suomi, Lietuvių, Türkçe, ქართული, Қазақ тілі, עברית, العربية, اردو, हिन्दी, বাংলা, Bahasa Indonesia, Bahasa Melayu,
+  Filipino, Tiếng Việt, ไทย, 简体中文, 繁體中文, 日本語, 한국어.
 - **One purchase, no ads.** The first levels of every mode are free; a single "full game" purchase opens the rest.
   Progress is stored on the device only — nothing ever leaves it.
 

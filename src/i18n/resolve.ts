@@ -1,7 +1,7 @@
 // Picking the interface language from the user's preferred languages. Free of imports, so tests can run it.
 
-/** Language codes that name a supported locale under another code. */
-const ALIASES: Record<string, string> = { no: 'nb', nn: 'nb', tl: 'fil', in: 'id' }
+/** Language codes that name a supported locale under another code ("iw" and "in": the old codes Java still gives). */
+const ALIASES: Record<string, string> = { no: 'nb', nn: 'nb', tl: 'fil', in: 'id', iw: 'he' }
 
 /** Traditional Chinese: the script tag, or a region that writes it. */
 const TRADITIONAL_CHINESE = /^zh[-_](hant|tw|hk|mo)\b/i

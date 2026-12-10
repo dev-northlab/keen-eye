@@ -46,6 +46,9 @@ email with "Manage store presence" for Keen Eye. The Play languages per folder a
 | `nl` | nl-NL | Dutch |
 | `pl` | pl-PL | Polish |
 | `cs` | cs-CZ | Czech |
+| `sk` | sk | Slovak |
+| `hr` | hr | Croatian |
+| `sl` | sl | Slovenian |
 | `ro` | ro | Romanian |
 | `bg` | bg | — |
 | `uk` | uk | Ukrainian |
@@ -55,9 +58,15 @@ email with "Manage store presence" for Keen Eye. The Play languages per folder a
 | `da` | da-DK | Danish |
 | `nb` | no-NO | Norwegian |
 | `fi` | fi-FI | Finnish |
+| `lt` | lt | — |
 | `tr` | tr-TR | Turkish |
+| `ka` | ka-GE | — |
+| `kk` | kk | — |
+| `he` | iw-IL | Hebrew |
 | `ar` | ar | Arabic |
+| `ur` | ur | Urdu |
 | `hi` | hi-IN | Hindi |
+| `bn` | bn-BD | Bangla |
 | `id` | id | Indonesian |
 | `ms` | ms (also ms-MY) | Malay |
 | `fil` | fil | — |

@@ -15,7 +15,7 @@ const locales = readdirSync(new URL('../src/i18n/', import.meta.url))
   .sort()
 
 /** Interface languages App Store Connect has no localization for. */
-const NO_APP_STORE = ['bg', 'fil', 'hy']
+const NO_APP_STORE = ['bg', 'fil', 'hy', 'ka', 'kk', 'lt']
 
 const path = (locale: string, file: string) => new URL(`${locale}/${file}`, dir)
 const read = (locale: string, file: string) => readFileSync(path(locale, file), 'utf8').trim()

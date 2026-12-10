@@ -42,6 +42,8 @@ describe('interface languages', () => {
     assert.equal(pick('no'), 'nb')
     assert.equal(pick('nn-NO'), 'nb')
     assert.equal(pick('in-ID'), 'id')
+    assert.equal(pick('iw-IL'), 'he')
+    assert.equal(pick('he-IL'), 'he')
     assert.equal(pick('ar-EG'), 'ar')
     assert.equal(pick('pt-PT'), 'pt')
     assert.equal(pick('de_AT'), 'de')
