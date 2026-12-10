@@ -39,6 +39,7 @@
     "about": "Oyun hakkında",
     "aboutText": "Keen Eye, canlı sahnelerle oynanan bir fark bulma oyunudur.",
     "version": "Sürüm {v}",
+    "code": "Kod",
     "privacy": "Gizlilik politikası",
     "privacyPoints": {
       "noData": "Hiçbir veri toplamıyoruz",

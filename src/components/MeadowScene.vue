@@ -127,7 +127,7 @@ function offsetCourse(k: number, from = 0, to = RIVER_COURSE.length): [number, n
 
 /** The river as one tapering shape: down the left bank, back up the right one. */
 const RIVER = `${smoothPath(offsetCourse(-0.5), 'M')}${smoothPath(offsetCourse(0.5).reverse(), 'L')}Z`
-/** Two thin glints off the centre where the river is wide enough; they run downstream. */
+/** Two thin glints off the centre where the river is wide enough; they drift downstream. */
 const RIVER_GLINTS = [smoothPath(offsetCourse(-0.18, 3, 8), 'M'), smoothPath(offsetCourse(0.2, 4, 8), 'M')]
 
 /** The lake on the front hill, right of the house so phones show it with the river. */
@@ -436,7 +436,7 @@ const layers = [
     <!-- The lake's shore, the river (over the hills: nothing of theirs stands on its course) and the lake. -->
     <ellipse :cx="LAKE.cx" :cy="LAKE.cy + 2" :rx="LAKE.rx + 8" :ry="LAKE.ry + 6" fill="#000" fill-opacity="0.08" />
     <path :d="RIVER" :fill="water.water" :stroke="water.edge" stroke-width="1.5" stroke-linejoin="round" />
-    <!-- Glints running downstream. -->
+    <!-- Glints drifting downstream. -->
     <path
       v-for="(g, k) in RIVER_GLINTS"
       :key="`glint${k}`"
@@ -672,17 +672,25 @@ const layers = [
   }
 }
 
-/* Water: glints run downstream (dash patterns are 40 long); rings spread and fade on the lake. */
+/* Water: glints drift downstream, fading in and out; rings spread and fade on the lake. Only transform and
+   opacity move, which the browser animates off the main thread: an animated stroke (its dash offset) repainted
+   the whole backdrop every frame. */
 .flow {
-  animation: flow 2.4s linear infinite;
+  animation: flow 2.4s ease-in-out infinite;
 }
 
 @keyframes flow {
   from {
-    stroke-dashoffset: 40;
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  35%,
+  65% {
+    opacity: 1;
   }
   to {
-    stroke-dashoffset: 0;
+    opacity: 0;
+    transform: translateY(10px);
   }
 }
 

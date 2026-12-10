@@ -6,21 +6,31 @@ import ModeSwitch from './ModeSwitch.vue'
 import ResetProgressDialog from './ResetProgressDialog.vue'
 import ThemeSwitch from './ThemeSwitch.vue'
 import { playSfx } from '../services/audio.ts'
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { usePurchaseStore } from '../stores/purchase.ts'
-import { useSettingsStore } from '../stores/settings.ts'
+import { DEVELOPER_BUILD, useSettingsStore } from '../stores/settings.ts'
 
 const settings = useSettingsStore()
 const purchase = usePurchaseStore()
 
 const percent = (v: number) => `${Math.round(v * 100)}%`
 
-// TEMPORARY code for testing staging builds: turns on developer mode (see DEVELOPER_CODE in stores/settings.ts).
-// Applied as soon as the typed code is right; there is no submit button.
-const developerCode = ref('')
-function onDeveloperCode() {
-  if (settings.enableDeveloper(developerCode.value)) developerCode.value = ''
+// The hidden Code row (5 taps on the version on the About screen): the access code opens the paid levels, and in a
+// developer build turns developer mode on too (ACCESS_CODE in stores/purchase.ts). Applied as soon as the typed code
+// is right; there is no submit button.
+const code = ref('')
+const codeInput = ref<HTMLInputElement>()
+function onCode() {
+  if (!purchase.unlockByCode(code.value)) return
+  code.value = ''
+  settings.enableDeveloper()
 }
+// Opened by the taps: the field takes the focus, which also scrolls it into view.
+onMounted(() => {
+  if (!settings.focusCode) return
+  settings.focusCode = false
+  codeInput.value?.focus()
+})
 const devToolsOpen = ref(false)
 const resetOpen = ref(false)
 </script>
@@ -98,14 +108,20 @@ const resetOpen = ref(false)
       <span class="lead"><span class="ico" style="--c: #8a94a6" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5L16 12l-4-4Z" fill="#fff"/></svg></span>{{ $t('settings.dev') }}</span>
       <span class="muted flip-rtl">›</span>
     </button>
-    <label v-else class="row">
-      <span class="lead"><span class="ico" style="--c: #8a94a6" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5L16 12l-4-4Z" fill="#fff"/></svg></span>{{ $t('settings.dev') }}</span>
+    <!-- A developer build keeps the field while developer mode is off: the code turns it back on. -->
+    <div v-else-if="settings.codeShown && purchase.codeUnlocked && !DEVELOPER_BUILD" class="row">
+      <span class="lead"><span class="ico" style="--c: #8a94a6" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5L16 12l-4-4Z" fill="#fff"/></svg></span>{{ $t('info.code') }}</span>
+      <span class="muted">{{ $t('settings.fullGameOwned') }}</span>
+    </div>
+    <label v-else-if="settings.codeShown" class="row">
+      <span class="lead"><span class="ico" style="--c: #8a94a6" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5L16 12l-4-4Z" fill="#fff"/></svg></span>{{ $t('info.code') }}</span>
       <input
-        v-model="developerCode"
+        ref="codeInput"
+        v-model="code"
         class="code"
         inputmode="numeric"
         autocomplete="off"
-        @input="onDeveloperCode"
+        @input="onCode"
       />
     </label>
 

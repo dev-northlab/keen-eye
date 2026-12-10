@@ -18,17 +18,21 @@ export const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt
 /** The captions of the store screenshots of `locale`, one per line. */
 export const captions = (locale: string) => readFileSync(`${LISTING}/${locale}/screenshots.txt`, 'utf8').trim().split('\n')
 
-/** A player some way into the game: worlds up to the sea, a few levels of every mode, the full game bought. */
+/** A player some way into the game: worlds up to the sea, a few levels of every mode (tiny boy up to 708, cartoons up to 812, which the
+ * video plays), the full game bought. */
 export function seededProgress() {
   const levels: Record<number, { stars: number; bestTimeSec: number }> = {}
   const done = (from: number, to: number) => {
     for (let id = from; id <= to; id++) levels[id] = { stars: id % 5 === 0 ? 2 : 3, bestTimeSec: 45 + (id % 30) }
   }
   done(1, 74)
-  done(201, 205)
+  done(201, 211)
   done(301, 304)
   done(401, 409)
+  done(531, 535)
   done(501, 503)
+  done(701, 707)
+  done(801, 811)
   return {
     levels,
     hints: 6,

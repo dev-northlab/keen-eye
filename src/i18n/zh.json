@@ -39,6 +39,7 @@
     "about": "关于游戏",
     "aboutText": "Keen Eye 是一款画面会动的找不同游戏。",
     "version": "版本 {v}",
+    "code": "代码",
     "privacy": "隐私政策",
     "privacyPoints": {
       "noData": "我们不收集任何数据",

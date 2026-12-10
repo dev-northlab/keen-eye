@@ -11,6 +11,7 @@ import PlayerAvatar from '../components/PlayerAvatar.vue'
 import PlayerChip from '../components/PlayerChip.vue'
 import SettingsOverlay from '../components/SettingsOverlay.vue'
 import ToolButton from '../components/ToolButton.vue'
+import { useResultReveal } from '../composables/useResultReveal.ts'
 import { Match, winnerOf, type MatchState, type PlayerId } from '../engine/match.ts'
 import { MatchScene } from '../engine/match-scene.ts'
 import { levelById } from '../levels/index.ts'
@@ -58,6 +59,8 @@ const tossed = ref(false)
 /** Hot-seat: the bottle's whole spin, ending with its neck to the first player (a little off, to look natural). */
 const spinTurn = ref('0deg')
 const result = ref<MatchState | null>(null)
+/** The result dialog is shown: a moment after the match ends (`useResultReveal`). */
+const { open: resultOpen, reveal: revealResult, reset: resetResult } = useResultReveal()
 let scene: MatchScene | undefined
 
 const formatTime = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
@@ -86,6 +89,7 @@ function start() {
   handOver.value = null
   tossed.value = false
   result.value = null
+  resetResult()
   // Duels move at normal mode's speed; the match places moving zones on the same clock.
   const animationSpeed = MODE_RULES.normal.animationSpeed
   const players = setup.players.map((p, i) => ({ name: playerName(i), color: p.color }))
@@ -115,6 +119,7 @@ function start() {
       onHint: (board, active) => (hintShown.value[board] = active),
       onComplete: (s) => {
         result.value = s
+        revealResult()
         playMusic('complete')
         duo.recordMatch({
           at: Date.now(),
@@ -258,15 +263,15 @@ onBeforeUnmount(() => {
         </template>
         <LockBadge v-else-if="isLocked(1)" :label="$t('level.locked')" />
         <!-- Hot-seat: the character of the player on turn, under their chip; keyed so it jumps in every turn. -->
-        <PlayerAvatar
+        <span
           v-if="rules.mode === 'hotseat' && state"
           :key="state.currentTurn"
           class="turn-badge"
           :class="`at-${state.currentTurn}`"
           :style="{ '--player': player(state.currentTurn).color }"
-          :avatar="setup.players[state.currentTurn - 1].avatar"
-          :color="player(state.currentTurn).color"
-        />
+        >
+          <PlayerAvatar :avatar="setup.players[state.currentTurn - 1].avatar" :color="player(state.currentTurn).color" />
+        </span>
       </div>
 
       <footer class="toolbar">
@@ -312,13 +317,9 @@ onBeforeUnmount(() => {
         <PlayerAvatar class="seat" :style="{ '--player': player(2).color }" :avatar="setup.players[1].avatar" :color="player(2).color" />
       </div>
       <!-- The dialog mounts anew every turn, so the character jumps in each time. -->
-      <PlayerAvatar
-        v-else
-        class="turn-avatar"
-        :style="{ '--player': player(handOver.playerId).color }"
-        :avatar="setup.players[handOver.playerId - 1].avatar"
-        :color="player(handOver.playerId).color"
-      />
+      <span v-else class="turn-avatar" :style="{ '--player': player(handOver.playerId).color }">
+        <PlayerAvatar :avatar="setup.players[handOver.playerId - 1].avatar" :color="player(handOver.playerId).color" />
+      </span>
       <p v-if="!handOver.first" class="hand-over">{{ $t('duo.handOver') }}</p>
       <button v-if="!handOver.first || tossed" class="ready" :style="{ background: player(handOver.playerId).color }" @click="ready">{{ $t('duo.ready') }}</button>
     </ModalDialog>
@@ -332,7 +333,7 @@ onBeforeUnmount(() => {
       @exit="router.push({ name: 'home' })"
     />
     <MatchResultDialog
-      v-if="result"
+      v-if="result && resultOpen"
       :state="result"
       :time="formatTime(seconds)"
       @rematch="start"
@@ -453,18 +454,18 @@ onBeforeUnmount(() => {
 }
 
 /* Shared duel board: picture A is player 1's side, B player 2's. */
-.duel:not(.face) .pictures :deep(.ke-picture:first-child) {
+.duel:not(.face) .pictures :deep(.ke-picture:first-of-type) {
   outline: 3px solid var(--p1);
   outline-offset: -3px;
 }
 
-.duel:not(.face) .pictures :deep(.ke-picture:last-child) {
+.duel:not(.face) .pictures :deep(.ke-picture:last-of-type) {
   outline: 3px solid var(--p2);
   outline-offset: -3px;
 }
 
-.board.lock-1 :deep(.ke-picture:first-child),
-.board.lock-2 :deep(.ke-picture:last-child),
+.board.lock-1 :deep(.ke-picture:first-of-type),
+.board.lock-2 :deep(.ke-picture:last-of-type),
 .half.locked :deep(.ke-picture) {
   opacity: 0.5;
 }
@@ -541,19 +542,45 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Whose turn: the player's character jumps in, then sways, in a pulsing ring of their color. */
+/* Whose turn: the player's character jumps in, then sways, in a pulsing ring of their color. The pulse is a wider
+   ring of its own that only fades, off the main thread: an animated box-shadow repainted the board under it every
+   frame. */
 .turn-avatar,
 .turn-badge {
   --gap: 5px;
   --ring: 10px;
+  display: block;
   border-radius: 50%;
   box-shadow:
     0 0 0 var(--gap) var(--panel),
     0 0 0 var(--ring) var(--player);
   animation:
     jump-in 0.6s cubic-bezier(0.3, 1.6, 0.6, 1),
-    sway 1.6s ease-in-out 0.6s infinite,
-    ring 1.6s ease-in-out 0.6s infinite;
+    sway 1.6s ease-in-out 0.6s infinite;
+}
+
+.turn-avatar {
+  position: relative;
+}
+
+.turn-avatar > svg,
+.turn-badge > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.turn-avatar::after,
+.turn-badge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  /* The gap again, or the wider ring would cover it. */
+  box-shadow:
+    0 0 0 var(--gap) var(--panel),
+    0 0 0 calc(var(--ring) + 4px) var(--player);
+  opacity: 0;
+  animation: ring 1.6s ease-in-out 0.6s infinite;
 }
 
 .turn-avatar {
@@ -624,9 +651,12 @@ onBeforeUnmount(() => {
   right: 16px;
 }
 
+/* By `scale` and `rotate`, not `transform`, which the endless sway animates: two animations of one property would
+   keep the sway off the compositor, repainting every frame. */
 @keyframes jump-in {
   from {
-    transform: scale(0.2) rotate(-25deg);
+    scale: 0.2;
+    rotate: -25deg;
     opacity: 0;
   }
 }
@@ -646,9 +676,7 @@ onBeforeUnmount(() => {
 
 @keyframes ring {
   50% {
-    box-shadow:
-      0 0 0 var(--gap) var(--panel),
-      0 0 0 calc(var(--ring) + 4px) var(--player);
+    opacity: 1;
   }
 }
 

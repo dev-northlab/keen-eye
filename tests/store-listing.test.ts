@@ -15,7 +15,7 @@ const locales = readdirSync(new URL('../src/i18n/', import.meta.url))
   .sort()
 
 /** Interface languages App Store Connect has no localization for. */
-const NO_APP_STORE = ['bg', 'fil', 'hy']
+const NO_APP_STORE = ['bg', 'fil', 'hy', 'ka', 'kk', 'lt']
 
 const path = (locale: string, file: string) => new URL(`${locale}/${file}`, dir)
 const read = (locale: string, file: string) => readFileSync(path(locale, file), 'utf8').trim()
@@ -85,6 +85,12 @@ describe('store listing', () => {
       const text = read(locale, 'description.txt')
       assert.deepEqual(numbers.filter((n) => !text.includes(n)), [], locale)
       assert.ok(read(locale, 'short-description.txt').includes(levels), locale)
+    }
+  })
+
+  test('every description names the genre in English too, for players who search in English', () => {
+    for (const locale of locales) {
+      assert.match(read(locale, 'description.txt'), /spot the difference/i, locale)
     }
   })
 })

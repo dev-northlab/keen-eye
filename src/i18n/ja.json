@@ -39,6 +39,7 @@
     "about": "このゲームについて",
     "aboutText": "Keen Eye は動くシーンで遊ぶまちがいさがしゲームです。",
     "version": "バージョン {v}",
+    "code": "コード",
     "privacy": "プライバシーポリシー",
     "privacyPoints": {
       "noData": "データは一切収集しません",

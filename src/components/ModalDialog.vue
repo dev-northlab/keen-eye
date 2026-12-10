@@ -28,6 +28,15 @@ onMounted(() => card.value?.querySelector<HTMLElement>('button')?.focus())
   /* Fixed over the whole window, so it keeps clear of the system bars and the camera cutout itself. */
   padding: calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
     calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
+
+/* The shade over the screen, a layer of its own under the card: a dialog that fades it in animates its opacity
+   (`.<dialog>.overlay::before`), which runs off the main thread, unlike an animated background. */
+.overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: rgb(0 0 0 / 0.35);
 }
 

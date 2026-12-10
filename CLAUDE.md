@@ -35,18 +35,26 @@ Swift Package Manager and is built in the cloud by Codemagic, `codemagic.yaml`).
   shot of `SHOTS`) at the store sizes — Play phone 1080×1920, iPhone 6.9" 1290×2796, iPad 13" 2048×2732 — plus the
   Play feature graphic 1024×500, into `store-screenshots/` (gitignored); all languages take about half an hour
 - `npm run store-video [-- <locale> ...]` — build + `scripts/store-video.ts` (default `en`): the promo video for the
-  Google Play listing (a YouTube link), `store-screenshots/video/keen-eye-<locale>.mp4`, 1920×1080, 30 fps, ~37 s,
-  opening on play. Each scene of `SCENES` plays the build in Chrome on a phone-sized screen (360×780) with the same
+  Google Play listing (a YouTube link), `store-screenshots/video/keen-eye-<locale>.mp4`, 1920×1080, 30 fps, ~65 s,
+  opening on play, then the pictures (drawn → 3D) and each of the 9 ways to play in its own scene, captioned with its
+  name and what it is from the mode list of the store description (the first "•" list of `description.txt`, in the
+  order of `MODE`; 9 dots mark which one). Each scene of `SCENES` plays the build in Chrome on a phone-sized screen (360×780) with the same
   seeded player (`scripts/store-common.ts`, shared with `store-screenshots`) and is recorded through Chrome's screencast
   while a drawn hand taps (real touches, as the finger presses) and swipes; a find pulses its circle (video only, not
   the game; no zoom), and farm level 4 turns from drawn to 3D pictures that a shine sweeps across. It is shown in a
-  phone as tall as the frame beside its caption from `screenshots.txt`; the closing card adds "N levels free"
+  phone as tall as the frame beside its caption (`screenshots.txt`, or the mode's lines); the closing card adds "N levels free"
   (`FREE_LEVELS`; English only); the scenes are crossfaded over `assets/music/main_menu.m4a` by ffmpeg. The hand rules
   it out as an App Store preview (Apple forbids hands on the device)
 - `npm run play-preview` — `scripts/play-preview.ts`: `store-screenshots/play-preview.html`, a rough imitation of the
   Google Play app with the listing of every language (the game's page, search results, a "suggested" card with the
   feature graphic, a row of icons; optionally a promo video first) from the listing texts and those screenshots; for
   the developer's own look only, never published (it imitates the store)
+- `npm run play-listing [-- --commit] [--tablet] [<folder> ...]` — `scripts/play-listing.ts`: sends the listing texts
+  and the store screenshots + feature graphic of every language to Google Play in one Developer API edit (no
+  dependencies); without `--commit` it only prints what would change; skips pictures Play already has (SHA-256);
+  every language gets the default language's promo video link (a new video: set it there in Play Console, then run it);
+  signs in with a service account key outside the project, `~/.keystores/keen-eye-play-api.json` (setup in
+  `assets/store/listing/README.md`)
 - `npm run ios:sync` — web build + `cap sync ios`. iOS is built and sent to TestFlight by the Codemagic workflow
   `ios-testflight` (manual start; setup steps are at the top of `codemagic.yaml`)
 - `npm run android:sync` — web build + `cap sync android`; `npm run android:apk` — also builds the debug APK
@@ -61,7 +69,9 @@ Swift Package Manager and is built in the cloud by Codemagic, `codemagic.yaml`).
 
 - `src/engine/` — game scene, plain TS: `types.ts` (Level format), `rules.ts` (hit test, stars, anti-spam),
   `animation.ts` (poses of animated objects at time t; DOM-free, also used by the validator),
-  `render.ts` (SVG pictures and marks; a pixel picture shows a spinner in its place until it has downloaded; `pictureFiles` lists a picture level's images), `zoom.ts` (`Viewport`: shared zoom/pan of both pictures via `viewBox`),
+  `render.ts` (SVG pictures and marks; a pixel picture shows a spinner in its place until it has downloaded; `pictureFiles` lists a picture level's images), `effects.ts` (`EffectLayer`: the find and miss bursts as HTML
+  over the pictures, animating only transform/opacity so the compositor plays them — SVG children animated by WAAPI
+  repaint on the main thread every frame; the lasting found ring in the SVG shows when the burst ends), `zoom.ts` (`Viewport`: shared zoom/pan of both pictures via `viewBox`),
   `gestures.ts` (tap, double tap, pan, pinch, wheel; without zoom every finger taps), `board.ts` (`Board`: one pair A|B —
   rendering, poses, zoom, taps → hit/miss, marks; no rules; `flipped` = face-to-face copy turned 180° inside the svg),
   `transform.ts` (`PictureTransform`, `docs/mirror-rotate-feature.md`: picture B of `Level.transformB` shown mirrored or
@@ -186,12 +196,13 @@ Swift Package Manager and is built in the cloud by Codemagic, `codemagic.yaml`).
 - `src/router/` — routes; a global guard sends unknown levels home, paid levels not bought open the full-game dialog (a direct link lands home), and
   levels not reached yet to the map
 - `src/i18n/` — one `<locale>.json` per language, named by its BCP 47 tag (ru, en, hy, de, fr, es, it, pt, nl, pl,
-  cs, ro, bg, uk, el, hu, sv, da, nb, fi, tr, ar, hi, id, ms, fil, vi, th, zh, zh-Hant, ja, ko), listed in
+  cs, sk, hr, sl, ro, bg, uk, el, hu, sv, da, nb, fi, lt, tr, ka, kk, he, ar, ur, hi, bn, id, ms, fil, vi, th, zh,
+  zh-Hant, ja, ko), listed in
   `locales.ts` (`LOCALES`; only `en`, the fallback, is in the bundle — `index.ts` loads the chosen one as its own chunk
   and `main.ts` mounts the app once it is in) and in `CFBundleLocalizations` of `ios/App/App/Info.plist` (`zh` as `zh-Hans`; iOS WebView reports only
   the declared languages) — keep the same keys in all of them, `npm test` checks both; `en` is the fallback; default language =
-  system, picked by `resolve.ts` from the language part of the system tags (fil ≠ fi, no/nn → nb, zh-TW/HK → zh-Hant);
-  `ar` is right to left: `setLocale` sets `html[dir]`, so UI CSS uses logical sides (`margin-inline-start`,
+  system, picked by `resolve.ts` from the language part of the system tags (fil ≠ fi, no/nn → nb, iw → he, zh-TW/HK → zh-Hant);
+  `he`, `ar` and `ur` are right to left: `setLocale` sets `html[dir]`, so UI CSS uses logical sides (`margin-inline-start`,
   `text-align: start`), arrows along the reading direction carry `flip-rtl`, and `Board` keeps A|B left to right;
   `languages.ts` — name (in its own language) and SVG flag per locale for the language picker
 - `scripts/` — `check-levels.ts`, `preview-levels.ts`, `render.ts` (posed SVG → pixels, shared by both);
@@ -347,7 +358,13 @@ Swift Package Manager and is built in the cloud by Codemagic, `codemagic.yaml`).
 - Developer mode also shows a frame meter over every level (`FpsMeter`: frames shown, the scene's redraws per second,
   the longest frame) and has an "Animation benchmark" (`/dev/bench`, `BenchView`, `src/bench/`: level 812 played by SVG
   and by Canvas 2D from bitmaps of its static parts, for comparing phones).
-- Developer tools ("Open all levels", "Complete all levels", "Forget purchase", "Reset progress", "Reset found keys") sit in the `DevToolsDialog`, opened by the "Development" entry in Settings. It shows only in developer mode (`settings.developer`), turned on by the temporary testing code (`DEVELOPER_CODE` in `stores/settings.ts`) typed into the code field of that same "Development" row (before the code the row shows the field, after it the row opens the dialog); "Open all levels" and "Show places in levels" (the levels' red outline of all zones) work only while developer mode is on.
+- Developer tools ("Open all levels", "Complete all levels", "Forget purchase", "Reset progress", "Reset found keys") sit in the `DevToolsDialog`, opened by the "Development" entry in Settings. It shows only in developer mode (`settings.developer`), turned on by the access code (`ACCESS_CODE` in `stores/purchase.ts`) typed into the hidden "Code" row of Settings (shown by 5 taps on the version on the About screen) — only in developer builds (`DEVELOPER_BUILD`: `npm run dev`, `npm run android:apk` and the Pages build set `VITE_DEVELOPER=1`); store builds (`android:aab`, Codemagic's iOS) never turn it on and ignore a stored `developer` flag (once it is on, the "Code" row gives way to the "Development" row that opens the dialog); "Open all levels" and "Show places in levels" (the levels' red outline of all zones) work only while developer mode is on.
+- Store reviewers' access (Play Console → App content → Login credentials: reviewers cannot buy, so the paid levels need
+  a way in): 5 taps on the version on the About screen (each within 2 s) show the "Code" row of Settings for this launch
+  and open Settings with its field focused (`settings.revealCode`); `ACCESS_CODE` in `stores/purchase.ts` sets
+  `purchase.codeUnlocked`, which opens the paid levels in every build (`purchase.unlocked`, read by
+  `progress.needsPurchase`) and, in a store build, nothing else; the store's ownership check never clears it, and the
+  purchase dialog still offers the real purchase. Keep the Login credentials instructions in step with it.
 - `chapter` and `title` are i18n keys (`chapters.<chapter>`, `levelTitles.<title>`); all UI text goes through vue-i18n.
 - Level modules and everything they import must stay free of browser/Vue APIs (the validator runs them in Node),
   and TS imports use explicit `.ts` extensions.

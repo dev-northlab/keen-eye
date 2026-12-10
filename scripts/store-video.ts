@@ -2,7 +2,8 @@
 // Plays the production build in Chrome (playwright-core) on a phone-sized screen with the seeded player of the store
 // screenshots, and records each scene through Chrome's screencast while a drawn hand taps differences and swipes lists
 // (every tap is a real touch, made as the finger presses). Each scene is shown in a phone beside its caption
-// (assets/store/listing/<locale>/screenshots.txt), and the scenes are joined with crossfades over the menu music into
+// (assets/store/listing/<locale>/screenshots.txt); after them each of the 9 ways to play gets its own scene, titled
+// with its name and what it is from the mode list of the store description (description.txt). The scenes are joined with crossfades over the menu music into
 // store-screenshots/video/keen-eye-<locale>.mp4: 1920×1080, 30 fps, H.264 + AAC — a landscape video for YouTube,
 // whose link the Google Play listing takes (gitignored). The hand suits Google Play only: Apple's app previews may not
 // show hands on the device.
@@ -10,8 +11,11 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { chromium, type Browser, type Page } from 'playwright-core'
 import { preview } from 'vite'
+import { levelById } from '../src/levels/index.ts'
+import { styledEra, type PictureStyle } from '../src/levels/picture-style.ts'
+import { timeTravelLevelById } from '../src/levels/time-travel/index.ts'
 import {
-  captions as readCaptions, CHROME, escape, findDifferences, FONT, INK, pictureBox, seedStorage, WORD_BREAK,
+  captions as readCaptions, CHROME, escape, findDifferences, FONT, INK, LISTING, pictureBox, seedStorage, WORD_BREAK,
 } from './store-common.ts'
 
 const PORT = 4176
@@ -45,6 +49,8 @@ interface Scene {
   seconds: number
   /** Index into screenshots.txt, or the game's tagline (`map.task`). */
   caption?: number | 'tagline'
+  /** A way to play: its line in the mode list of the store description (`MODE`), shown as the caption. */
+  mode?: number
   route?: string
   card?: (texts: Texts) => string
   settings?: Record<string, unknown>
@@ -60,6 +66,30 @@ interface Texts {
   locale: string
   captions: string[]
   tagline: string
+  modes: Mode[]
+}
+
+interface Mode {
+  name: string
+  detail: string
+}
+
+/** The lines of the mode list ("333 LEVELS, 9 WAYS TO PLAY") in every store description, in its order. */
+const MODE = { worlds: 0, time: 1, memory: 2, travel: 3, detective: 4, oddOneOut: 5, tinyBoy: 6, cartoons: 7, duo: 8 }
+const MODE_COUNT = Object.keys(MODE).length
+
+/** The ways to play of `locale`'s store description: the first list of "•" lines, each "name – what it is" (a dash,
+ * a colon or a CJK dash between). The detail starts with a capital: it stands alone under the name. */
+function readModes(locale: string): Mode[] {
+  const text = readFileSync(`${LISTING}/${locale}/description.txt`, 'utf8')
+  const list = text.split(/\n\s*\n/).find((block) => block.includes('\n•'))!
+  const modes = list.split('\n').filter((line) => line.startsWith('•')).map((line) => {
+    const m = line.match(/^•\s*(.+?)(?:\s+[–—-]\s+|:\s+|——|――)(.+)$/)
+    if (!m) throw new Error(`${locale}: no name and detail in "${line}"`)
+    return { name: m[1], detail: m[2][0].toLocaleUpperCase(locale) + m[2].slice(1) }
+  })
+  if (modes.length !== MODE_COUNT) throw new Error(`${locale}: ${modes.length} ways to play in the description`)
+  return modes
 }
 
 /** The hand (page code, run before the app; strings, as the scripts are type checked without the DOM). Its fingertip
@@ -118,9 +148,12 @@ const HAND = `(() => {
   // it (600 ms) is over. No zoom: the pictures stay whole.
   new MutationObserver((records) => {
     for (const record of records) for (const node of record.addedNodes)
-      if (node.nodeName === 'circle' && node.getAttribute('fill') === 'none' && node.getAttribute('stroke-width') === '4')
+      if (node.nodeName === 'circle' && node.getAttribute('fill') === 'none' && node.getAttribute('stroke-width') === '4') {
+        node.style.transformBox = 'fill-box'
+        node.style.transformOrigin = 'center'
         node.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }],
           { duration: 300, delay: 600, easing: 'ease-in-out' })
+      }
   }).observe(document, { childList: true, subtree: true })
   // A ring where the touch lands.
   addEventListener('pointerdown', (e) => {
@@ -135,10 +168,16 @@ const HAND = `(() => {
   }, true)
 })()`
 
-/** The hand moves to (x, y), presses, and the touch lands as the finger goes down. */
-async function tapAt(page: Page, x: number, y: number, travel = 450) {
+/** The hand moves to (x, y), presses, and the touch lands as the finger goes down. A point given as a function is
+ * read again as the hand arrives, for a target that moves (a cartoon's camera), and the hand follows it. */
+async function tapAt(page: Page, x: number, y: number, travel = 450, where?: () => Promise<readonly [number, number]>) {
   await page.evaluate(`__hand.move(${x}, ${y}, ${travel})`)
   await page.waitForTimeout(travel + 60)
+  if (where) {
+    ;[x, y] = await where()
+    await page.evaluate(`__hand.move(${x}, ${y}, 60)`)
+    await page.waitForTimeout(70)
+  }
   await page.evaluate('__hand.press()')
   await page.waitForTimeout(110)
   await page.touchscreen.tap(x, y)
@@ -207,16 +246,53 @@ const showOff3d = async (page: Page) => {
 /** After a find, before the hand moves on. */
 const AFTER_FIND = 200
 
-// The video opens on play: two pictures and a finger finding the differences from the first frame.
+/** The viewBox of the `nth` picture as it is now: x, y, width, height. */
+const viewBox = async (page: Page, nth: number) =>
+  (await page.locator('.pictures > svg').nth(nth).getAttribute('viewBox'))!.split(/[\s,]+/).map(Number)
+
+/** Taps `count` still differences of cartoon `id` on picture B, each once the camera shows it well inside the shot. */
+const findInShot = (id: number, count: number) => async (page: Page) => {
+  const still = levelById(id)!.differences.filter((d) => !d.animatedId && !d.during)
+  const done = new Set<number>()
+  for (let tries = 0; done.size < count && tries < 60; tries++) {
+    const [vx, vy, vw, vh] = await viewBox(page, 1)
+    const i = still.findIndex((d, i) => !done.has(i) && d.x - d.r > vx + vw * 0.1 && d.x + d.r < vx + vw * 0.9 &&
+      d.y - d.r > vy + vh * 0.1 && d.y + d.r < vy + vh * 0.9)
+    if (i < 0) {
+      await page.waitForTimeout(200)
+      continue
+    }
+    done.add(i)
+    const where = async () => (await pictureBox(page.locator('.pictures > svg').nth(1))).at(still[i].x, still[i].y)
+    const [x, y] = await where()
+    await tapAt(page, x, y, 450, where)
+    await page.waitForTimeout(AFTER_FIND + 300)
+  }
+}
+
+/** Taps the first `count` odd items of "find the odd one out" level `id` in picture style `style` (the 3D picture has
+ * its own items; hitboxes in percent of the picture). */
+const findOddItems = (id: string, count: number, style: PictureStyle) => async (page: Page) => {
+  for (const item of styledEra(timeTravelLevelById(id)!, style).items.slice(0, count)) {
+    const [cx, cy] = item.shape === 'rect' ? [item.x + item.w / 2, item.y + item.h / 2] : [item.x, item.y]
+    const [vx, vy, vw, vh] = await viewBox(page, 0)
+    const [x, y] = (await pictureBox(page.locator('.pictures > svg').first())).at(vx + (cx / 100) * vw, vy + (cy / 100) * vh)
+    await handTap(page, x, y)
+    await page.waitForTimeout(AFTER_FIND + 500)
+  }
+}
+
+// The video opens on play: two pictures and a finger finding the differences from the first frame. Then the pictures
+// (drawn and alive, or 3D) and the 9 ways to play, one by one, each titled with its name and what it is.
 const SCENES: Scene[] = [
   {
     name: 'level-3d',
     caption: 'tagline',
-    route: '/level/12',
+    route: '/level/51',
     settings: { pictureStyle: 'redesign' },
-    seconds: 8,
+    seconds: 6.6,
     handAt: { x: PHONE.width * 0.7, y: PHONE.height * 0.7 },
-    act: steps(pause(200), findDifferences(12, 5, 'redesign', AFTER_FIND, handTap)),
+    act: steps(pause(200), findDifferences(51, 4, 'redesign', AFTER_FIND, handTap)),
   },
   // A farm level as drawn, then the same level as 3D pictures, held on screen to be looked at.
   {
@@ -226,22 +302,61 @@ const SCENES: Scene[] = [
     seconds: 6.8,
     act: steps(pause(300), findDifferences(4, 1, 'classic', AFTER_FIND, handTap), showOff3d),
   },
-  { name: 'modes', caption: 2, route: '/levels', settings: { pictureStyle: 'redesign' }, seconds: 4.4, act: swipe(420, 2200) },
+  { name: 'modes', caption: 2, route: '/levels', settings: { pictureStyle: 'redesign' }, seconds: 3.6, act: swipe(420, 2000) },
+  {
+    name: 'worlds',
+    mode: MODE.worlds,
+    route: '/level/75',
+    settings: { pictureStyle: 'redesign' },
+    seconds: 5,
+    act: steps(pause(500), findDifferences(75, 3, 'redesign', AFTER_FIND, handTap)),
+  },
+  // The story plays on while the hand finds what the camera shows.
+  { name: 'cartoons', mode: MODE.cartoons, route: '/level/812', seconds: 6.4, act: steps(pause(900), findInShot(812, 3)) },
+  // Its HUD says nobody knows how many differences there are.
+  {
+    name: 'tiny-boy',
+    mode: MODE.tinyBoy,
+    route: '/level/708',
+    seconds: 5.2,
+    act: steps(pause(700), findDifferences(708, 3, 'classic', AFTER_FIND, handTap)),
+  },
   {
     name: 'time',
-    caption: 3,
+    mode: MODE.time,
     route: '/level/203',
     settings: { pictureStyle: 'redesign' },
-    seconds: 5.2,
-    act: steps(pause(300), findDifferences(203, 3, 'redesign', AFTER_FIND, handTap)),
+    seconds: 5.4,
+    act: steps(pause(500), findDifferences(203, 3, 'redesign', AFTER_FIND, handTap)),
   },
+  // The last seconds of A, the curtain, then B alone and two changes found from memory.
+  {
+    name: 'memory',
+    mode: MODE.memory,
+    route: '/memory/301',
+    settings: { pictureStyle: 'redesign' },
+    settle: 2600,
+    seconds: 6.6,
+    act: steps(pause(3300), findDifferences(301, 2, 'redesign', AFTER_FIND, handTap)),
+  },
+  { name: 'travel', mode: MODE.travel, route: '/travel', seconds: 5, act: swipe(260, 2000, 900) },
   // Long enough to read the case's story before the hand swipes to its scenes.
-  { name: 'detective', caption: 4, route: '/detective/cake', seconds: 4.4, act: swipe(220, 1600, 1700) },
-  { name: 'travel', caption: 5, route: '/travel', seconds: 4, act: swipe(260, 2000) },
+  { name: 'detective', mode: MODE.detective, route: '/detective/cake', seconds: 5, act: swipe(220, 1600, 2000) },
+  {
+    name: 'odd-one-out',
+    mode: MODE.oddOneOut,
+    route: '/time-travel/egypt-01',
+    settings: { pictureStyle: 'redesign' },
+    seconds: 5.4,
+    act: steps(pause(600), findOddItems('egypt-01', 2, 'redesign')),
+  },
   // Two players taking turns: the bottle spins for who goes first as the duel opens.
-  { name: 'duel', caption: 6, route: '/duo/75', storage: { duoSetup: { mode: 'hotseat' } }, seconds: 3.6, settle: 300 },
+  { name: 'duel', mode: MODE.duo, route: '/duo/75', storage: { duoSetup: { mode: 'hotseat' } }, seconds: 4.6, settle: 300 },
   { name: 'end', card: endCard, seconds: 4.2, settle: 100 },
 ]
+
+/** Where each way to play comes in the video, from 1. */
+const STEP = new Map(SCENES.filter((s) => s.mode !== undefined).map((s, i) => [s.mode!, i + 1]))
 
 const html = (locale: string, body: string, style = '') =>
   `<!doctype html><html lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}"><head><style>
@@ -279,14 +394,21 @@ function endCard({ locale, captions }: Texts) {
   )
 }
 
-/** The frame behind a phone scene (WIDTH × HEIGHT): background, the game's name, the caption and the phone's body. */
-function back(locale: string, caption: string) {
+/** The frame behind a phone scene (WIDTH × HEIGHT): background, the game's name, the caption and the phone's body.
+ * A way to play adds what it is under its name, and above it 9 dots with this one marked. */
+function back(locale: string, caption: string, mode?: { detail: string; step: number }) {
+  const dots = mode
+    ? `<div class="dots">${Array.from({ length: MODE_COUNT }, (_, i) =>
+        `<i class="${i + 1 < mode.step ? 'past' : i + 1 === mode.step ? 'now' : ''}"></i>`).join('')}</div>`
+    : ''
   return html(
     locale,
     `<div class="bg"></div>
     <div class="text">
       <div class="brand"><img src="data:image/svg+xml;base64,${ICON}" alt=""><span>Keen Eye</span></div>
+      ${dots}
       <div class="caption">${escape(caption)}</div>
+      ${mode ? `<div class="detail">${escape(mode.detail)}</div>` : ''}
     </div>
     <div class="phone"></div>`,
     `.text { position: absolute; left: 150px; top: 0; bottom: 0; width: 820px; display: flex; flex-direction: column;
@@ -295,6 +417,13 @@ function back(locale: string, caption: string) {
     .brand img { width: 76px; height: 76px; border-radius: 18px; box-shadow: 0 6px 16px rgba(35,48,43,.25); }
     .caption { margin-top: 36px; font-size: 84px; font-weight: 800; line-height: 1.08; letter-spacing: -0.015em;
       text-wrap: balance; word-break: ${WORD_BREAK[locale] ?? 'normal'}; }
+    .dots { display: flex; gap: 14px; align-items: center; margin-top: 56px; }
+    .dots i { width: 16px; height: 16px; border-radius: 50%; background: ${INK}; opacity: .18; }
+    .dots i.past { opacity: .55; }
+    .dots i.now { width: 44px; border-radius: 8px; background: #2f9fd0; opacity: 1; }
+    .dots + .caption { margin-top: 28px; }
+    .detail { margin-top: 30px; font-size: 42px; font-weight: 600; line-height: 1.3; opacity: .82; text-wrap: pretty;
+      word-break: ${WORD_BREAK[locale] ?? 'normal'}; }
     .phone { position: absolute; left: ${SCREEN.x - BEZEL}px; top: ${SCREEN.y - BEZEL}px;
       width: ${SCREEN.width + 2 * BEZEL}px; height: ${SCREEN.height + 2 * BEZEL}px; border-radius: ${RADIUS}px;
       background: ${INK}; box-shadow: 0 34px 70px rgba(35,48,43,.38); }`,
@@ -430,6 +559,7 @@ try {
       locale,
       captions: readCaptions(locale),
       tagline: JSON.parse(readFileSync(`src/i18n/${locale}.json`, 'utf8')).map.task,
+      modes: readModes(locale),
     }
     const dir = `${OUT}/${locale}`
     rmSync(dir, { recursive: true, force: true })
@@ -437,7 +567,10 @@ try {
     writeFileSync(`${dir}/bezel.png`, await still(browser, BEZEL_PAGE, true))
     for (const scene of SCENES) {
       await record(browser, texts, scene, dir)
-      if (scene.caption !== undefined) {
+      if (scene.mode !== undefined) {
+        const { name, detail } = texts.modes[scene.mode]
+        writeFileSync(`${dir}/${scene.name}-back.png`, await still(browser, back(locale, name, { detail, step: STEP.get(scene.mode)! })))
+      } else if (scene.caption !== undefined) {
         const caption = scene.caption === 'tagline' ? texts.tagline : texts.captions[scene.caption]
         writeFileSync(`${dir}/${scene.name}-back.png`, await still(browser, back(locale, caption)))
       }

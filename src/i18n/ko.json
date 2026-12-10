@@ -39,6 +39,7 @@
     "about": "게임 정보",
     "aboutText": "Keen Eye는 살아 움직이는 장면에서 즐기는 틀린 그림 찾기 게임입니다.",
     "version": "버전 {v}",
+    "code": "코드",
     "privacy": "개인정보 처리방침",
     "privacyPoints": {
       "noData": "어떤 데이터도 수집하지 않습니다",

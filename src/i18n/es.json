@@ -39,6 +39,7 @@
     "about": "Acerca del juego",
     "aboutText": "Keen Eye es un juego de buscar diferencias con escenas vivas.",
     "version": "Versión {v}",
+    "code": "Código",
     "privacy": "Privacidad",
     "privacyPoints": {
       "noData": "No recopilamos ningún dato",

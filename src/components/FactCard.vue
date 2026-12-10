@@ -95,7 +95,8 @@ strong {
   color: var(--fg);
 }
 
-/* How long the card stays: a thin bar along the bottom that runs out as it closes by itself. */
+/* How long the card stays: a thin bar along the bottom that runs out (towards the reading start) as it closes by
+   itself. It shrinks by transform, off the main thread: an animated width laid the page out every frame. */
 .life {
   position: absolute;
   inset-inline-start: 0;
@@ -104,7 +105,12 @@ strong {
   height: 4px;
   background: var(--accent);
   opacity: 0.55;
+  transform-origin: left;
   animation: life var(--life) linear forwards;
+}
+
+:global(html[dir='rtl']) .life {
+  transform-origin: right;
 }
 
 @keyframes rise {
@@ -123,7 +129,7 @@ strong {
 
 @keyframes life {
   to {
-    width: 0;
+    transform: scaleX(0);
   }
 }
 </style>

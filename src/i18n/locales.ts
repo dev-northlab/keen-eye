@@ -3,8 +3,9 @@
 /** Order = order in the language picker. BCP 47 tags (the `lang` attribute, texts of level JSON files), each the name
  *  of its `<tag>.json`. */
 export const LOCALES = [
-  'ru', 'en', 'hy', 'de', 'fr', 'es', 'it', 'pt', 'nl', 'pl', 'cs', 'ro', 'bg', 'uk', 'el', 'hu', 'sv', 'da', 'nb', 'fi',
-  'tr', 'ar', 'hi', 'id', 'ms', 'fil', 'vi', 'th', 'zh', 'zh-Hant', 'ja', 'ko',
+  'ru', 'en', 'hy', 'de', 'fr', 'es', 'it', 'pt', 'nl', 'pl', 'cs', 'sk', 'hr', 'sl', 'ro', 'bg', 'uk', 'el', 'hu', 'sv',
+  'da', 'nb', 'fi', 'lt', 'tr', 'ka', 'kk', 'he', 'ar', 'ur', 'hi', 'bn', 'id', 'ms', 'fil', 'vi', 'th', 'zh', 'zh-Hant',
+  'ja', 'ko',
 ] as const
 
 export type Locale = (typeof LOCALES)[number]

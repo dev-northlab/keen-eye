@@ -54,7 +54,7 @@ const choose = (style: PictureStyle) => (settings.pictureStyle = style)
       <!-- 1. One scene in both styles: 3D laid over 2D and cut at a divider that sweeps across. -->
       <div v-if="step === 0" class="picture compare">
         <svg class="drawn" :viewBox="`0 0 ${w} ${h}`" preserveAspectRatio="xMidYMid slice" aria-hidden="true" v-html="drawn" />
-        <img class="shot" :src="shot" alt="" />
+        <span class="reveal"><img class="shot" :src="shot" alt="" /></span>
         <span class="divider" aria-hidden="true" />
         <span class="tag start">2D</span>
         <span class="tag end">3D</span>
@@ -111,7 +111,7 @@ const choose = (style: PictureStyle) => (settings.pictureStyle = style)
 </template>
 
 <style scoped>
-.style-intro {
+.style-intro::before {
   animation: shade 0.2s ease-out both;
 }
 
@@ -161,40 +161,46 @@ p {
   box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.45);
 }
 
-.compare .shot {
-  clip-path: inset(0 0 0 var(--cut));
+/* The divider and the 3D picture's window (`.reveal`, its left edge at the divider) slide together; the picture
+   slides back inside the window by as much, so it stays in place while the window uncovers it. Only transforms
+   move, off the main thread: a moving clip and divider laid out and repainted the dialog every frame. */
+.reveal,
+.divider {
+  position: absolute;
+  inset: 0;
   animation: sweep 4.2s ease-in-out infinite alternate;
 }
 
-.divider {
+.reveal {
+  overflow: hidden;
+}
+
+.compare .shot {
+  animation: unsweep 4.2s ease-in-out infinite alternate;
+}
+
+.divider::before {
+  content: '';
   position: absolute;
   top: 0;
   bottom: 0;
-  left: var(--cut);
+  left: -1.5px;
   width: 3px;
-  margin-left: -1.5px;
   background: #fff;
   box-shadow: 0 0 8px rgb(0 0 0 / 0.35);
-  animation: sweep 4.2s ease-in-out infinite alternate;
 }
 
 .divider::after {
   content: '';
   position: absolute;
   top: 50%;
-  left: 50%;
+  left: 0;
   width: 22px;
   height: 22px;
   margin: -11px 0 0 -11px;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
-}
-
-@property --cut {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 50%;
 }
 
 .tag {
@@ -393,10 +399,19 @@ p {
 
 @keyframes sweep {
   from {
-    --cut: 85%;
+    transform: translateX(85%);
   }
   to {
-    --cut: 15%;
+    transform: translateX(15%);
+  }
+}
+
+@keyframes unsweep {
+  from {
+    transform: translateX(-85%);
+  }
+  to {
+    transform: translateX(-15%);
   }
 }
 
@@ -426,7 +441,7 @@ p {
 
 @keyframes shade {
   from {
-    background: rgb(0 0 0 / 0);
+    opacity: 0;
   }
 }
 

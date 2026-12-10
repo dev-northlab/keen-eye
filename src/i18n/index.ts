@@ -6,12 +6,12 @@ import { resolveLocale } from './resolve.ts'
 export { isLocale, LOCALES, type Locale } from './locales.ts'
 
 // Only English (the fallback) is in the bundle; every other language is its own chunk, loaded when it is chosen —
-// parsing all 32 at every launch would slow the start down for one of them.
+// parsing all of them at every launch would slow the start down for one of them.
 type Messages = typeof en
 const loaders = import.meta.glob<Messages>(['./*.json', '!./en.json'], { import: 'default' })
 
 /** Languages written right to left. */
-const RTL: ReadonlySet<Locale> = new Set(['ar'])
+const RTL: ReadonlySet<Locale> = new Set(['he', 'ar', 'ur'])
 
 /** Language of the system (browser/device), or English when none of its languages is supported. */
 export function systemLocale(): Locale {

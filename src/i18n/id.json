@@ -457,6 +457,7 @@
       "onDevice": "Progres dan pengaturan hanya disimpan di perangkatmu"
     },
     "version": "Versi {v}",
+    "code": "Kode",
     "writeUs": "Tulis kepada kami"
   },
   "level": {

@@ -457,6 +457,7 @@
       "onDevice": "Fremskridt og indstillinger gemmes kun på din enhed"
     },
     "version": "Version {v}",
+    "code": "Kode",
     "writeUs": "Skriv til os"
   },
   "level": {

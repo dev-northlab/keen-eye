@@ -457,6 +457,7 @@
       "onDevice": "進度和設定只儲存在你的裝置上"
     },
     "version": "版本 {v}",
+    "code": "代碼",
     "writeUs": "寫信給我們"
   },
   "level": {

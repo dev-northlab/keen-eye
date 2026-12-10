@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // One numbered circle per difference. The next one to find breathes softly a few times, then rests (an accent ring
-// fading in and out over it: only its opacity changes, which the compositor animates without redrawing the HUD, and
-// it stops, so a still screen lets the phone idle); a found one fills from its center with a flash ring and its
-// number pops up in white; when all are found a wave runs along the row.
+// fading in and out over it, and it stops, so a still screen lets the phone idle); a found one fills from its center
+// with a flash ring and its number pops up in white; when all are found a wave runs along the row. Every moving part
+// is a small svg of its own, stacked in the slot, that only scales and fades as a whole: the compositor animates that
+// without redrawing the HUD (it would redraw it every frame for parts moving inside one svg).
 // `colors`: fill of each found circle in order (a match: the finder's color); default green.
 // `hideTotal` (the treasury) keeps the number of differences to itself until all are found: only the found circles
 // and the next one, marked "?", show.
@@ -34,14 +35,19 @@ const shown = computed(() => (hidden.value ? props.found + 1 : props.total))
     >
       <svg viewBox="0 0 24 24">
         <circle class="disc" cx="12" cy="12" r="10" />
-        <template v-if="i <= found">
-          <circle class="burst" cx="12" cy="12" r="10" />
-          <circle class="fill" cx="12" cy="12" r="10" />
-          <ellipse class="shine" cx="8.4" cy="7.2" rx="3.6" ry="1.8" transform="rotate(-35 8.4 7.2)" />
-        </template>
-        <text class="num" :class="{ two: i > 9 && !(hidden && i > found) }" x="12" y="12.5">{{ hidden && i > found ? '?' : i }}</text>
+        <text v-if="i > found" class="num" :class="{ two: i > 9 && !hidden }" x="12" y="12.5">{{ hidden ? '?' : i }}</text>
       </svg>
-      <svg v-if="i === found + 1" class="ring" viewBox="0 0 24 24">
+      <template v-if="i <= found">
+        <svg class="layer burst" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /></svg>
+        <svg class="layer fill" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /></svg>
+        <svg class="layer shine" viewBox="0 0 24 24">
+          <ellipse cx="8.4" cy="7.2" rx="3.6" ry="1.8" transform="rotate(-35 8.4 7.2)" />
+        </svg>
+        <svg class="layer pop" viewBox="0 0 24 24">
+          <text class="num" :class="{ two: i > 9 }" x="12" y="12.5">{{ i }}</text>
+        </svg>
+      </template>
+      <svg v-if="i === found + 1" class="layer ring" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="10" />
       </svg>
     </span>
@@ -73,6 +79,12 @@ const shown = computed(() => (hidden.value ? props.found + 1 : props.total))
   overflow: visible;
 }
 
+/* The layers over the circle. */
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
 .disc {
   fill: var(--soft-2);
   stroke: var(--line);
@@ -85,8 +97,6 @@ const shown = computed(() => (hidden.value ? props.found + 1 : props.total))
   font-weight: 800;
   text-anchor: middle;
   dominant-baseline: central;
-  transform-box: fill-box;
-  transform-origin: center;
 }
 
 .num.two {
@@ -96,8 +106,6 @@ const shown = computed(() => (hidden.value ? props.found + 1 : props.total))
 
 /* The next circle to find: its ring breathes in the accent colour three times after each find. */
 .ring {
-  position: absolute;
-  inset: 0;
   fill: none;
   stroke: var(--accent);
   stroke-width: 2.2;
@@ -114,8 +122,6 @@ const shown = computed(() => (hidden.value ? props.found + 1 : props.total))
   fill: var(--hit);
   stroke: color-mix(in srgb, var(--hit) 70%, #000);
   stroke-width: 1.4;
-  transform-box: fill-box;
-  transform-origin: center;
   animation: grow 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 
@@ -124,8 +130,6 @@ const shown = computed(() => (hidden.value ? props.found + 1 : props.total))
   stroke: var(--hit);
   stroke-width: 2;
   opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
   animation: burst 0.6s ease-out;
 }
 
@@ -135,13 +139,16 @@ const shown = computed(() => (hidden.value ? props.found + 1 : props.total))
   animation: fade-in 0.4s 0.2s backwards;
 }
 
-.hit .num {
+.pop {
+  animation: num-pop 0.5s 0.1s cubic-bezier(0.3, 1.8, 0.5, 1) backwards;
+}
+
+.pop .num {
   fill: #fff;
   paint-order: stroke;
   stroke: color-mix(in srgb, var(--hit) 60%, #000);
   stroke-width: 1.2px;
   stroke-opacity: 0.5;
-  animation: num-pop 0.5s 0.1s cubic-bezier(0.3, 1.8, 0.5, 1) backwards;
 }
 
 /* All found: a wave runs along the row. */
@@ -174,7 +181,7 @@ const shown = computed(() => (hidden.value ? props.found + 1 : props.total))
 
 @keyframes fade-in {
   from {
-    fill-opacity: 0;
+    opacity: 0;
   }
 }
 
