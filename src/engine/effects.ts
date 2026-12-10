@@ -13,9 +13,6 @@ const MISS_COLOR = '#ef4444'
 /** How long the circle of a find springs open; then its mark in the svg takes over. */
 const RING_MS = 600
 
-/** How long a find's effect plays (its wave, the last to end: 120 ms late, 700 ms long). */
-export const FOUND_MARK_MS = 820
-
 /** Where an effect plays: `point`, a zero-size box at the scene point; `k`, screen px per scene unit there. */
 interface Spot {
   clip: HTMLDivElement

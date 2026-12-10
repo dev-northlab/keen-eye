@@ -1,13 +1,14 @@
 import { onBeforeUnmount, ref } from 'vue'
-import { FOUND_MARK_MS } from '../engine/effects.ts'
+
+/** How long the last find's circle pops before the result dialog's shade comes over it. */
+const LAST_FIND_MS = 250
 
 /** How long the result dialogs take to come in (their card, badge and buttons popping in one after another). */
 const DIALOG_IN_MS = 1300
 
 /**
- * When a level's result dialog shows. A dialog that opened with the last find would mount, lay out and start its own
- * animations in the very frame the find's circle starts springing open, a stutter on a mid-range phone: it waits for
- * the circle to play out (`FOUND_MARK_MS`). `reveal(then)` opens it so and runs `then` once it has come in, for
+ * When a level's result dialog shows: a beat after the last find (`LAST_FIND_MS`), so that its circle is seen popping;
+ * the circle plays on the compositor (`engine/effects.ts`), so the dialog's mount does not stall it. `reveal(then)` opens it so and runs `then` once it has come in, for
  * heavy work that may wait (decoding the next level's pictures); `reset()` (a new attempt) closes it and drops both.
  */
 export function useResultReveal() {
@@ -22,8 +23,8 @@ export function useResultReveal() {
 
   function reveal(then?: () => void) {
     reset()
-    timers.push(window.setTimeout(() => (open.value = true), FOUND_MARK_MS))
-    if (then) timers.push(window.setTimeout(then, FOUND_MARK_MS + DIALOG_IN_MS))
+    timers.push(window.setTimeout(() => (open.value = true), LAST_FIND_MS))
+    if (then) timers.push(window.setTimeout(then, LAST_FIND_MS + DIALOG_IN_MS))
   }
 
   onBeforeUnmount(reset)
